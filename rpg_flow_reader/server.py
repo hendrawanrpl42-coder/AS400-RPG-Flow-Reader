@@ -181,7 +181,7 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                 {
                     "ok": False,
                     "session_expired": True,
-                    "error": "Token sesi tidak valid, beda IP, atau sudah kadaluarsa. Silakan muat ulang halaman (F5).",
+                    "error": "Session token is invalid, bound to a different IP, or expired. Please reload the page (F5).",
                 },
             )
             return None
@@ -193,11 +193,11 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
             length = int(raw_len)
         except ValueError:
             self.close_connection = True
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Header Content-Length tidak valid."})
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid Content-Length header."})
             return None
         if length > self.MAX_JSON_BODY_BYTES:
             self.close_connection = True
-            self._send_json(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"ok": False, "error": "Ukuran body JSON melebihi batas 2 MB."})
+            self._send_json(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"ok": False, "error": "JSON request body exceeds 2 MB limit."})
             return None
         if length <= 0:
             return {}
@@ -205,10 +205,10 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
         try:
             parsed = json.loads(raw.decode("utf-8"))
         except Exception:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Format JSON tidak valid."})
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Invalid JSON format."})
             return None
         if not isinstance(parsed, dict):
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Body JSON harus berupa object JSON."})
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "JSON body must be a JSON object."})
             return None
         return parsed
 
@@ -271,7 +271,7 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                 with sess.lock:
                     diff_data = sess.last_diff
                 if not diff_data:
-                    self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Belum ada hasil RPG Diff untuk diekspor."})
+                    self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "No RPG Diff results available to export."})
                     return
                 is_html = path.endswith("/html")
                 fname = build_export_filename(diff_data.get("label_a", "DIFF"), "", "diff", "html" if is_html else "txt")
@@ -339,7 +339,7 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                     marked_txt = sess.last_analysis["marked_txt"]
 
                 if payload is None:
-                    self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Belum ada hasil analisis untuk diunduh."})
+                    self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "No analysis results available to download."})
                     return
 
                 prog_lbl = (payload.get("meta") or {}).get("program") or obj_name
@@ -436,7 +436,7 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                     )
                 return
 
-            self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Endpoint tidak ditemukan."})
+            self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Endpoint not found."})
 
     def do_DELETE(self):
         parsed = urlparse(self.path)
@@ -447,13 +447,13 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
         with sess.track_request():
             if parsed.path == "/api/config/presets":
                 if not sess.is_local:
-                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Hanya Admin (localhost) yang dapat menghapus preset."})
+                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Only Admin (localhost) can delete presets."})
                     return
                 pid = qs.get("id", [""])[0]
                 presets = delete_lib_preset(pid)
                 self._send_json(HTTPStatus.OK, {"ok": True, "presets": presets})
                 return
-            self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Endpoint tidak ditemukan."})
+            self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Endpoint not found."})
 
     def do_POST(self):
         path = urlparse(self.path).path
@@ -466,7 +466,7 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
             sess = SESSION_MGR.get_session(tok)
             req_ip = self._client_ip()
             if sess is None or (sess.client_ip and req_ip and sess.client_ip != req_ip):
-                self._send_json(HTTPStatus.OK, {"ok": True, "message": "Sesi sudah ditutup."})
+                self._send_json(HTTPStatus.OK, {"ok": True, "message": "Session already closed."})
                 return
             snap = sess.snapshot_conn_info()
             was_conn = snap.get("connected", False)
@@ -477,7 +477,7 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                 sess.close_and_clear()
             if was_conn:
                 _log_server(f"[LOGOUT] Klien {sess.client_ip} ({u_info}) keluar & RAM dibersihkan.")
-            self._send_json(HTTPStatus.OK, {"ok": True, "message": "Koneksi ditutup dan RAM sesi dibersihkan."})
+            self._send_json(HTTPStatus.OK, {"ok": True, "message": "Connection closed and session RAM cleared."})
             return
 
         sess = self._get_session_or_403()
@@ -489,10 +489,10 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                 if not is_localhost_ip(self._client_ip()):
                     self._send_json(
                         HTTPStatus.FORBIDDEN,
-                        {"ok": False, "error": "Hanya laptop server (localhost) yang diizinkan mematikan server."},
+                        {"ok": False, "error": "Only the server host (localhost) is allowed to shut down the server."},
                     )
                     return
-                self._send_json(HTTPStatus.OK, {"ok": True, "message": "Server dimatikan."})
+                self._send_json(HTTPStatus.OK, {"ok": True, "message": "Server shutting down."})
                 _log_server("[SHUTDOWN] Permintaan matikan server dari localhost.")
                 def _stop():
                     time.sleep(0.15)
@@ -574,7 +574,7 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
 
             if path == "/api/config/presets":
                 if not sess.is_local:
-                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Hanya Admin (localhost) yang dapat mengubah preset."})
+                    self._send_json(HTTPStatus.FORBIDDEN, {"ok": False, "error": "Only Admin (localhost) can modify presets."})
                     return
                 try:
                     presets = upsert_lib_preset(body.get("name", ""), body.get("libs") or body.get("libraries") or "")
@@ -599,7 +599,7 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                 self._handle_rel_export(sess, body)
                 return
 
-            self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Endpoint tidak ditemukan."})
+            self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Endpoint not found."})
 
     def _handle_analyze(self, sess, body):
         raw_obj = (body.get("object") or "").strip().upper()
@@ -608,14 +608,14 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
         force_refresh = bool(body.get("force_refresh", False))
         activate_only = bool(body.get("activate_only", False))
         if not raw_obj:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Nama Object Program wajib diisi."})
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Program Object name is required."})
             return
 
         src_file = sanitize_sysname(raw_srcf) if raw_srcf else ""
         if raw_srcf and not src_file:
             self._send_json(
                 HTTPStatus.BAD_REQUEST,
-                {"ok": False, "error": f"Nama Source File tidak valid (maks 10 karakter IBM i): '{raw_srcf}'"},
+                {"ok": False, "error": f"Invalid Source File name (max 10 IBM i chars): '{raw_srcf}'"},
             )
             return
 
@@ -630,7 +630,7 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
         if (exp_lb and not is_valid_ibmi_sysname(exp_lb)) or not is_valid_ibmi_sysname(onm):
             self._send_json(
                 HTTPStatus.BAD_REQUEST,
-                {"ok": False, "error": f"Nama objek tidak valid (maks 10 karakter IBM i): '{raw_obj}'"},
+                {"ok": False, "error": f"Invalid object name (max 10 IBM i chars): '{raw_obj}'"},
             )
             return
 
@@ -644,7 +644,7 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                 if invalid:
                     self._send_json(
                         HTTPStatus.BAD_REQUEST,
-                        {"ok": False, "error": f"Nama Library tidak valid: {', '.join(invalid)}"},
+                        {"ok": False, "error": f"Invalid Library name(s): {', '.join(invalid)}"},
                     )
                     return
                 scope_libs = list(dict.fromkeys(parts))
@@ -654,7 +654,7 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
             if not exp_lb and not scope_libs:
                 self._send_json(
                     HTTPStatus.BAD_REQUEST,
-                    {"ok": False, "error": "Masukkan minimal 1 Library atau format LIB/OBJ."},
+                    {"ok": False, "error": "Enter at least 1 Library or use LIB/OBJ format."},
                 )
                 return
 
@@ -724,7 +724,7 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                     {
                         "ok": False,
                         "connection_lost": True,
-                        "error": "Koneksi AS/400 terputus atau belum login. Silakan login ulang.",
+                        "error": "AS/400 connection lost or not logged in. Please log in again.",
                     },
                 )
                 return
@@ -741,7 +741,7 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                     if src_lines is None:
                         err_resp = (
                             HTTPStatus.NOT_FOUND,
-                            {"ok": False, "error": f"Member '{onm}' tidak ditemukan pada {src_file} di library {', '.join(cand_lbs)}."},
+                            {"ok": False, "error": f"Member '{onm}' not found in {src_file} across libraries {', '.join(cand_lbs)}."},
                         )
                     else:
                         pgmref_data = {}
@@ -751,7 +751,7 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                         conn, onm, scope_libs, ram_cache, explicit_lib=exp_lb
                     )
                     if src_lines is None:
-                        err_resp = (HTTPStatus.NOT_FOUND, {"ok": False, "error": f"Source '{raw_obj}' tidak ditemukan pada library scope."})
+                        err_resp = (HTTPStatus.NOT_FOUND, {"ok": False, "error": f"Source '{raw_obj}' not found in library scope."})
                     else:
                         pgmref_data = fetch_pgmref_ram(
                             conn, onm, scope_libs, ram_cache, explicit_lib=exp_lb, job_libl=job_libl_snap
@@ -863,12 +863,12 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                     {
                         "ok": False,
                         "connection_lost": True,
-                        "error": f"Koneksi AS/400 terputus saat proses: {e}",
+                        "error": f"AS/400 connection lost during analysis: {e}",
                     },
                 )
             except Exception as e:
                 _log_server(f"[ERROR]  {sess.client_ip} ({user_lbl}) -> {raw_obj}: {e}")
-                err_resp = (HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": f"Error internal: {e}"})
+                err_resp = (HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": f"Internal error: {e}"})
             finally:
                 with sess.lock:
                     sess.trim_shared_ram_cache()
@@ -884,7 +884,7 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
         raw_libs_str = (body.get("libraries") or "").strip().upper()
         mode = (body.get("mode") or "append").strip().lower()
         if not raw_objs:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Masukkan minimal 1 nama Object Program (bisa multi dipisah koma)."})
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Enter at least 1 Program Object name (comma-separated for multiple)."})
             return
 
         tokens = list(dict.fromkeys([t.strip().upper() for t in raw_objs.split(",") if t.strip()]))
@@ -893,7 +893,7 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                 parts = [l.strip().upper() for l in raw_libs_str.split(",") if l.strip()]
                 invalid = [l for l in parts if not is_valid_ibmi_sysname(l)]
                 if invalid:
-                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Nama Library tidak valid: {', '.join(invalid)}"})
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Invalid Library name(s): {', '.join(invalid)}"})
                     return
                 scope_libs = list(dict.fromkeys(parts))
             else:
@@ -922,7 +922,7 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                 sess.close_and_clear()
                 self._send_json(
                     HTTPStatus.UNAUTHORIZED,
-                    {"ok": False, "connection_lost": True, "error": "Koneksi AS/400 terputus atau belum login. Silakan login ulang."},
+                    {"ok": False, "connection_lost": True, "error": "AS/400 connection lost or not logged in. Please log in again."},
                 )
                 return
 
@@ -973,7 +973,7 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                     if missing_lib_objs and not loaded_progs and not not_found and not no_ds_progs:
                         err_resp = (
                             HTTPStatus.BAD_REQUEST,
-                            {"ok": False, "error": "Isi kotak Lib (*LIBL) terlebih dahulu atau gunakan format LIB/OBJ (cth: USRLIB/MYPGM)."},
+                            {"ok": False, "error": "Enter Lib (*LIBL) first or use LIB/OBJ format (e.g. USRLIB/MYPGM)."},
                         )
                     else:
                         sess.touch()
@@ -997,11 +997,11 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                 sess.close_and_clear()
                 err_resp = (
                     HTTPStatus.UNAUTHORIZED,
-                    {"ok": False, "connection_lost": True, "error": f"Koneksi AS/400 terputus saat membaca DS: {e}"},
+                    {"ok": False, "connection_lost": True, "error": f"AS/400 connection lost while reading DS: {e}"},
                 )
             except Exception as e:
                 _log_server(f"[ERROR]  {sess.client_ip} DS-LOAD {raw_objs}: {e}")
-                err_resp = (HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": f"Error membaca DS: {e}"})
+                err_resp = (HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": f"Error reading DS: {e}"})
             finally:
                 with sess.lock:
                     sess.trim_shared_ram_cache()
@@ -1015,7 +1015,7 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
     def _handle_ds_resolve(self, sess, body):
         ids = body.get("ids") or []
         if not isinstance(ids, list):
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Parameter 'ids' harus berupa list."})
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Parameter 'ids' must be a list."})
             return
 
         with sess.lock:
@@ -1036,7 +1036,7 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                     sess.close_and_clear()
                     self._send_json(
                         HTTPStatus.UNAUTHORIZED,
-                        {"ok": False, "connection_lost": True, "error": "Koneksi AS/400 terputus saat menarik definisi LIKE/PF. Silakan login ulang."},
+                        {"ok": False, "connection_lost": True, "error": "AS/400 connection lost while fetching LIKE/PF definitions. Please log in again."},
                     )
                     return
 
@@ -1074,11 +1074,11 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                 sess.close_and_clear()
                 err_resp = (
                     HTTPStatus.UNAUTHORIZED,
-                    {"ok": False, "connection_lost": True, "error": f"Koneksi AS/400 terputus saat resolve DS: {e}"},
+                    {"ok": False, "connection_lost": True, "error": f"AS/400 connection lost while resolving DS: {e}"},
                 )
             except Exception as e:
                 _log_server(f"[ERROR]  {sess.client_ip} DS-RESOLVE: {e}")
-                err_resp = (HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": f"Error resolve DS: {e}"})
+                err_resp = (HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": f"Error resolving DS: {e}"})
 
         if err_resp is not None:
             self._send_json(err_resp[0], err_resp[1])
@@ -1089,14 +1089,14 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
         ids = body.get("ids") or []
         fmt = (body.get("format") or "txt").strip().lower()
         if not ids or not isinstance(ids, list):
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Pilih minimal 1 DS untuk diekspor."})
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Select at least 1 DS to export."})
             return
 
         with sess.lock:
             ds_store = sess.get_ds_store()
             selected = ds_store.get_by_ids(ids)
             if not selected:
-                self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "DS yang dipilih tidak ditemukan di sesi ini."})
+                self._send_json(HTTPStatus.NOT_FOUND, {"ok": False, "error": "Selected DS not found in this session."})
                 return
             need_db_resolve = any(it["ds_obj"].get("needs_db") for it in selected)
             conn = sess.conn
@@ -1109,7 +1109,7 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                     sess.close_and_clear()
                     self._send_json(
                         HTTPStatus.UNAUTHORIZED,
-                        {"ok": False, "connection_lost": True, "error": "Koneksi AS/400 terputus saat resolve DS untuk ekspor. Silakan login ulang."},
+                        {"ok": False, "connection_lost": True, "error": "AS/400 connection lost while resolving DS for export. Please log in again."},
                     )
                     return
 
@@ -1123,12 +1123,12 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                 sess.close_and_clear()
                 self._send_json(
                     HTTPStatus.UNAUTHORIZED,
-                    {"ok": False, "connection_lost": True, "error": f"Koneksi AS/400 terputus: {e}"},
+                    {"ok": False, "connection_lost": True, "error": f"AS/400 connection lost: {e}"},
                 )
                 return
             except Exception as e:
                 _log_server(f"[ERROR]  {sess.client_ip} DS-EXPORT: {e}")
-                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": f"Error ekspor DS: {e}"})
+                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": f"DS export error: {e}"})
                 return
 
         first_prog_lbl = selected[0].get("prog_label") or ""
@@ -1168,13 +1168,13 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
         raw_libs = (body.get("libraries") or "").strip().upper()
         raw_tgts = (body.get("targets") or "").strip().upper()
         if not raw_tgts:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Masukkan minimal 1 Target Objek/File (cth: GFPF, YSY8601R)."})
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Enter at least 1 Target Object/File (e.g. GFPF, MYPGM)."})
             return
 
         tokens = list(dict.fromkeys([t.strip().upper() for t in raw_tgts.split(",") if t.strip()]))
         bad_tok = self._validate_target_tokens(tokens)
         if bad_tok:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Nama Target tidak valid: '{bad_tok}'"})
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Invalid Target name: '{bad_tok}'"})
             return
 
         with sess.lock:
@@ -1182,14 +1182,14 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                 parts = [l.strip().upper() for l in raw_libs.split(",") if l.strip()]
                 invalid = [l for l in parts if not is_valid_ibmi_sysname(l)]
                 if invalid:
-                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Nama Library tidak valid: {', '.join(invalid)}"})
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Invalid Library name(s): {', '.join(invalid)}"})
                     return
                 scope_libs = list(dict.fromkeys(parts))
             else:
                 scope_libs = list(sess.libl_cache) if sess.libl_cache else get_all_cached_libs_sorted()
 
             if not scope_libs:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Masukkan minimal 1 Library pada Scope (*LIBL) atau Sync Cache dulu."})
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Enter at least 1 Library in Scope (*LIBL) or Sync Cache first."})
                 return
 
             last_an_snap = dict(sess.last_analysis)
@@ -1210,7 +1210,7 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                     sess.close_and_clear()
                     self._send_json(
                         HTTPStatus.UNAUTHORIZED,
-                        {"ok": False, "connection_lost": True, "error": f"Koneksi AS/400 terputus saat analisis relasi: {e}"},
+                        {"ok": False, "connection_lost": True, "error": f"AS/400 connection lost during relation analysis: {e}"},
                     )
                     return
         else:
@@ -1260,7 +1260,7 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                     sess.close_and_clear()
                     self._send_json(
                         HTTPStatus.UNAUTHORIZED,
-                        {"ok": False, "connection_lost": True, "error": f"Koneksi AS/400 terputus: {e}"},
+                        {"ok": False, "connection_lost": True, "error": f"AS/400 connection lost: {e}"},
                     )
                     return
         self._send_json(HTTPStatus.OK, {"ok": True, "keys_map": keys_map})
@@ -1274,18 +1274,18 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                 lib_list = get_all_cached_libs_sorted() or list(sess.libl_cache)
             user_lbl = sess.conn_info.get("user", "")
         if not lib_list:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Masukkan minimal 1 Library pada Scope (*LIBL) untuk divalidasi."})
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Enter at least 1 Library in Scope (*LIBL) to validate."})
             return
         invalid = [lb for lb in lib_list if not is_valid_ibmi_sysname(lb)]
         if invalid:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Nama Library tidak valid: {', '.join(invalid)}"})
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Invalid Library name(s): {', '.join(invalid)}"})
             return
 
         with sess.db_lock:
             with sess.lock:
                 conn = sess.conn
             if conn is None or not is_connection_alive(conn):
-                self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Login ke AS/400 diperlukan untuk cek validasi terhadap master."})
+                self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "AS/400 login is required to validate cache against host."})
                 return
 
             try:
@@ -1299,24 +1299,24 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                 self._send_json(HTTPStatus.OK, {"ok": True, "report": report})
             except AS400ConnectionLost as e:
                 sess.close_and_clear()
-                self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "connection_lost": True, "error": f"Koneksi AS/400 terputus saat validasi: {e}"})
+                self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "connection_lost": True, "error": f"AS/400 connection lost during validation: {e}"})
             except Exception as e:
-                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": f"Gagal validasi cache: {e}"})
+                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": f"Cache validation failed: {e}"})
 
     def _handle_rel_sync(self, sess, body):
         raw_libs = (body.get("libraries") or "").strip().upper()
         mode = (body.get("mode") or "incremental").strip().lower()
         if mode not in ("incremental", "delta", "full", "batch_var"):
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Mode sync tidak dikenal: '{mode}'"})
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Unknown sync mode: '{mode}'"})
             return
         if not raw_libs:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Masukkan minimal 1 Library untuk disinkronkan."})
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Enter at least 1 Library to sync."})
             return
 
         lib_list = list(dict.fromkeys([l.strip().upper() for l in raw_libs.split(",") if l.strip()]))
         invalid = [lb for lb in lib_list if not is_valid_ibmi_sysname(lb)]
         if invalid:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Nama Library tidak valid: {', '.join(invalid)}"})
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Invalid Library name(s): {', '.join(invalid)}"})
             return
 
         with sess.db_lock:
@@ -1324,7 +1324,7 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                 conn = sess.conn
                 user_id = sess.conn_info.get("user") or "USER"
             if conn is None or not is_connection_alive(conn):
-                self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Login ke AS/400 diperlukan untuk menjalankan Sync Cache."})
+                self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "AS/400 login is required to run Cache Sync."})
                 return
 
         if not _SYNC_LOCK.acquire(blocking=False):
@@ -1334,7 +1334,7 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                 curr_pct = SERVER_SYNC_STATE.get("percent", 0)
             self._send_json(HTTPStatus.CONFLICT, {
                 "ok": False,
-                "error": f"Sinkronisasi sedang berjalan oleh {curr_user} ({curr_pct}% - {curr_stage}). Mohon tunggu.",
+                "error": f"Sync is already running by {curr_user} ({curr_pct}% - {curr_stage}). Please wait.",
             })
             return
 
@@ -1366,12 +1366,12 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                 _SYNC_LOCK.release()
             except RuntimeError:
                 pass
-            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": f"Gagal memulai worker sinkronisasi: {e_th}"})
+            self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": f"Failed to start sync worker: {e_th}"})
             return
 
         self._send_json(HTTPStatus.OK, {
             "ok": True,
-            "message": f"Sinkronisasi {mode.upper()} untuk [{', '.join(lib_list)}] dimulai di background server.",
+            "message": f"{mode.upper()} sync for [{', '.join(lib_list)}] started in server background.",
         })
 
     def _handle_rel_trace_var(self, sess, body):
@@ -1379,16 +1379,16 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
         t_pgm = clean_val(body.get("target_pgm"))
         raw_libs = (body.get("libraries") or "").strip().upper()
         if not t_pgm or not is_valid_ibmi_sysname(t_pgm):
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Nama program target tidak valid: '{t_pgm}'"})
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Invalid target program name: '{t_pgm}'"})
             return
         if t_lib and not t_lib.startswith("*") and not is_valid_ibmi_sysname(t_lib):
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Nama library target tidak valid: '{t_lib}'"})
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Invalid target library name: '{t_lib}'"})
             return
         if raw_libs:
             scope_libs = list(dict.fromkeys([l.strip().upper() for l in raw_libs.split(",") if l.strip()]))
             invalid = [lb for lb in scope_libs if not is_valid_ibmi_sysname(lb)]
             if invalid:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Nama Library tidak valid: {', '.join(invalid)}"})
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Invalid Library name(s): {', '.join(invalid)}"})
                 return
         else:
             with sess.lock:
@@ -1401,7 +1401,7 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                 host_key = sess.conn_info.get("host", "")
                 rcache = SHARED_SOURCE_CACHE.get_raw_proxy(host_key) if config.SHARED_SOURCE_CACHE_ENABLED else sess.shared_ram_cache
             if conn is None or not is_connection_alive(conn):
-                self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "Login ke AS/400 diperlukan untuk melacak *VARIABLE."})
+                self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "error": "AS/400 login is required to trace *VARIABLE."})
                 return
 
             try:
@@ -1411,10 +1411,10 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                 )
             except AS400ConnectionLost as e:
                 sess.close_and_clear()
-                self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "connection_lost": True, "error": f"Koneksi terputus saat trace *VARIABLE: {e}"})
+                self._send_json(HTTPStatus.UNAUTHORIZED, {"ok": False, "connection_lost": True, "error": f"Connection lost during *VARIABLE trace: {e}"})
                 return
             except Exception as e:
-                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": f"Gagal trace *VARIABLE: {e}"})
+                self._send_json(HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": f"Failed to trace *VARIABLE: {e}"})
                 return
 
         cnt = rebuild_all_memory_indexes()
@@ -1428,11 +1428,11 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
         fmt = (body.get("format") or "xlsx").strip().lower()
         tokens = list(dict.fromkeys([t.strip().upper() for t in raw_tgts.split(",") if t.strip()]))
         if not tokens:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Target objek tidak boleh kosong."})
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Target object cannot be empty."})
             return
         bad_tok = self._validate_target_tokens(tokens)
         if bad_tok:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Nama Target tidak valid: '{bad_tok}'"})
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Invalid Target name: '{bad_tok}'"})
             return
 
         with sess.lock:
@@ -1440,7 +1440,7 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                 parts = [l.strip().upper() for l in raw_libs.split(",") if l.strip()]
                 invalid = [l for l in parts if not is_valid_ibmi_sysname(l)]
                 if invalid:
-                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Nama Library tidak valid: {', '.join(invalid)}"})
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Invalid Library name(s): {', '.join(invalid)}"})
                     return
                 scope_libs = list(dict.fromkeys(parts))
             else:
@@ -1463,7 +1463,7 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                     sess.close_and_clear()
                     self._send_json(
                         HTTPStatus.UNAUTHORIZED,
-                        {"ok": False, "connection_lost": True, "error": f"Koneksi AS/400 terputus saat ekspor relasi: {e}"},
+                        {"ok": False, "connection_lost": True, "error": f"AS/400 connection lost during relation export: {e}"},
                     )
                     return
         else:
@@ -1539,12 +1539,12 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
             max_depth = 3
         direction = (body.get("direction") or "downstream").strip().lower()
         if not raw_tgts:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Target objek wajib diisi."})
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Target object is required."})
             return
         tokens = list(dict.fromkeys([t.strip().upper() for t in raw_tgts.split(",") if t.strip()]))
         bad_tok = self._validate_target_tokens(tokens)
         if bad_tok:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Nama Target tidak valid: '{bad_tok}'"})
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Invalid Target name: '{bad_tok}'"})
             return
 
         with sess.lock:
@@ -1552,13 +1552,13 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                 parts = [l.strip().upper() for l in raw_libs.split(",") if l.strip()]
                 invalid = [l for l in parts if not is_valid_ibmi_sysname(l)]
                 if invalid:
-                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Nama Library tidak valid: {', '.join(invalid)}"})
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Invalid Library name(s): {', '.join(invalid)}"})
                     return
                 scope_libs = list(dict.fromkeys(parts))
             else:
                 scope_libs = list(sess.libl_cache) if sess.libl_cache else get_all_cached_libs_sorted()
             if not scope_libs:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Scope Library wajib diisi atau Sync Cache dulu."})
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Library Scope is required or Sync Cache first."})
                 return
             last_an_snap = dict(sess.last_analysis)
             job_libl_snap = list(sess.libl_cache)
@@ -1584,7 +1584,7 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
         force_refresh = bool(body.get("force_refresh", False))
         recompute_only = bool(body.get("recompute_only", False))
         if not raw_obj_a or not raw_obj_b:
-            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Obj A dan Obj B wajib diisi."})
+            self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Obj A and Obj B are required."})
             return
 
         mbr_re = re.compile(rf"^(?:({IBMI_IDENT})/)?({IBMI_IDENT})\(({IBMI_IDENT})\)$")
@@ -1594,10 +1594,10 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
             inv_la = [l for l in libs_a if not is_valid_ibmi_sysname(l)]
             inv_lb = [l for l in libs_b if not is_valid_ibmi_sysname(l)]
             if inv_la:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Nama Lib A tidak valid: {', '.join(inv_la)}"})
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Invalid Lib A name(s): {', '.join(inv_la)}"})
                 return
             if inv_lb:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Nama Lib B tidak valid: {', '.join(inv_lb)}"})
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Invalid Lib B name(s): {', '.join(inv_lb)}"})
                 return
 
             ma = mbr_re.match(raw_obj_a)
@@ -1615,16 +1615,16 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                 exp_b, onm_b = raw_obj_b.split("/", 1) if "/" in raw_obj_b else ("", raw_obj_b)
 
             if (exp_a and not is_valid_ibmi_sysname(exp_a)) or not is_valid_ibmi_sysname(onm_a):
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Nama Obj A tidak valid: '{raw_obj_a}'"})
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Invalid Obj A name: '{raw_obj_a}'"})
                 return
             if (exp_b and not is_valid_ibmi_sysname(exp_b)) or not is_valid_ibmi_sysname(onm_b):
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Nama Obj B tidak valid: '{raw_obj_b}'"})
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": f"Invalid Obj B name: '{raw_obj_b}'"})
                 return
             if not exp_a and not libs_a:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Masukkan Lib A atau format LIB/OBJ pada Obj A."})
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Enter Lib A or use LIB/OBJ format for Obj A."})
                 return
             if not exp_b and not libs_b:
-                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Masukkan Lib B atau format LIB/OBJ pada Obj B."})
+                self._send_json(HTTPStatus.BAD_REQUEST, {"ok": False, "error": "Enter Lib B or use LIB/OBJ format for Obj B."})
                 return
 
             cache_exp_a = f"{exp_a}:{srcf_a}" if srcf_a else exp_a
@@ -1672,7 +1672,7 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                 sess.close_and_clear()
                 self._send_json(
                     HTTPStatus.UNAUTHORIZED,
-                    {"ok": False, "connection_lost": True, "error": "Koneksi AS/400 terputus atau belum login. Silakan login ulang."},
+                    {"ok": False, "connection_lost": True, "error": "AS/400 connection lost or not logged in. Please log in again."},
                 )
                 return
 
@@ -1692,7 +1692,7 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                     lines_a, lbl_a, _ = download_source_3layer_ram(conn, onm_a, libs_a, ram_cache, explicit_lib=exp_a)
 
                 if lines_a is None:
-                    err_resp = (HTTPStatus.NOT_FOUND, {"ok": False, "error": f"Source A '{raw_obj_a}' tidak ditemukan di [{', '.join([exp_a] if exp_a else libs_a)}]."})
+                    err_resp = (HTTPStatus.NOT_FOUND, {"ok": False, "error": f"Source A '{raw_obj_a}' not found in [{', '.join([exp_a] if exp_a else libs_a)}]."})
                 else:
                     if srcf_b:
                         for c_lb in ([exp_b] if exp_b else libs_b):
@@ -1703,12 +1703,12 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
                     else:
                         lines_b, lbl_b, _ = download_source_3layer_ram(conn, onm_b, libs_b, ram_cache, explicit_lib=exp_b)
                     if lines_b is None:
-                        err_resp = (HTTPStatus.NOT_FOUND, {"ok": False, "error": f"Source B '{raw_obj_b}' tidak ditemukan di [{', '.join([exp_b] if exp_b else libs_b)}]."})
+                        err_resp = (HTTPStatus.NOT_FOUND, {"ok": False, "error": f"Source B '{raw_obj_b}' not found in [{', '.join([exp_b] if exp_b else libs_b)}]."})
             except AS400ConnectionLost as e:
                 sess.close_and_clear()
-                err_resp = (HTTPStatus.UNAUTHORIZED, {"ok": False, "connection_lost": True, "error": f"Koneksi terputus saat RPG Diff: {e}"})
+                err_resp = (HTTPStatus.UNAUTHORIZED, {"ok": False, "connection_lost": True, "error": f"Connection lost during RPG Diff: {e}"})
             except Exception as e:
-                err_resp = (HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": f"Error RPG Diff: {e}"})
+                err_resp = (HTTPStatus.INTERNAL_SERVER_ERROR, {"ok": False, "error": f"RPG Diff error: {e}"})
             finally:
                 with sess.lock:
                     sess.trim_shared_ram_cache()
@@ -1872,7 +1872,7 @@ def main():
         force_cleanup()
         if sys.stdout is not None:
             try:
-                print(f"Seluruh sesi & koneksi ODBC ditutup dengan bersih. Terima kasih! [{APP_COPYRIGHT}]")
+                print(f"All sessions & ODBC connections closed cleanly. Thank you! [{APP_COPYRIGHT}]")
             except Exception:
                 pass
 

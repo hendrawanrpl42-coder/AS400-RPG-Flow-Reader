@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id" data-theme="dark">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -10,10 +10,10 @@ __INLINE_CSS__
 </head>
 <body>
 <div class="app-shell">
-  <!-- HEADER 1 BARIS RAMPING & STATIS (TIDAK BERGERAK, ZERO COLLISION) -->
+  <!-- COMPACT STATIC TOP HEADER (ZERO COLLISION) -->
   <header class="topbar">
     <div class="hdr-left">
-      <button id="btn-rail-toggle" class="btn btn-icon" title="Lipat / Buka Sidebar Menu Kiri">☰</button>
+      <button id="btn-rail-toggle" class="btn btn-icon" title="Collapse / Expand Left Sidebar">☰</button>
       <div class="brand">
         <span class="brand-badge">IBM i</span>
         <span class="brand-text">__APP_SHORT_TITLE__</span>
@@ -21,7 +21,7 @@ __INLINE_CSS__
       </div>
       <div id="conn-pill" class="conn-pill">
         <span class="conn-dot"></span>
-        <span id="conn-text">Belum terhubung</span>
+        <span id="conn-text">Not connected</span>
       </div>
     </div>
 
@@ -33,139 +33,137 @@ __INLINE_CSS__
         </div>
         <div class="field-group">
           <label for="inp-srcf">Src File:</label>
-          <input id="inp-srcf" type="text" placeholder="QRPGLESRC (opsional)" style="width:125px;" autocomplete="off" title="Isi nama Source PF (mis. QRPGLESRC / QCLLESRC) untuk langsung membaca member tanpa lookup metadata objek" />
+          <input id="inp-srcf" type="text" placeholder="QRPGLESRC (optional)" style="width:125px;" autocomplete="off" title="Enter a Source PF name (e.g. QRPGLESRC / QCLLESRC) to read the member directly without object metadata lookup" />
         </div>
         <div class="field-group">
           <label for="inp-obj">Obj / Mbr:</label>
           <div class="obj-wrap">
             <input id="inp-obj" type="text" placeholder="MYPGM / LIB/SRCF(MBR)" autocomplete="off" />
-            <button id="btn-history" type="button" class="btn btn-sm" title="Riwayat 10 objek terakhir">🕒</button>
+            <button id="btn-history" type="button" class="btn btn-sm" title="Last 10 analyzed objects">🕒</button>
             <div id="history-menu" class="history-menu"></div>
           </div>
         </div>
-        <button id="btn-analyze" type="submit" class="btn btn-primary">Baca Source</button>
-        <button id="btn-analyze-stop" type="button" class="btn btn-danger btn-sm" style="display:none;" title="Hentikan proses analisis yang sedang berjalan">■ Stop</button>
-        <button id="btn-analyze-refresh" type="button" class="btn btn-sm" title="Refresh paksa dari AS/400 (abaikan RAM Cache)" disabled>↻</button>
+        <button id="btn-analyze" type="submit" class="btn btn-primary">Read Source</button>
+        <button id="btn-analyze-stop" type="button" class="btn btn-danger btn-sm" style="display:none;" title="Stop the running analysis">■ Stop</button>
+        <button id="btn-analyze-refresh" type="button" class="btn btn-sm" title="Force refresh from AS/400 (bypass RAM Cache)" disabled>↻</button>
       </form>
     </div>
 
     <div class="hdr-right">
-      <button id="btn-login-open" class="btn online-only">Login AS/400</button>
+      <button id="btn-login-open" class="btn online-only">AS/400 Login</button>
       <button id="btn-logout" class="btn online-only" style="display:none;">Logout</button>
-      <button id="btn-theme" class="btn btn-icon" title="Ganti Dark / Light Mode">☀</button>
-      <button id="btn-shutdown" class="btn btn-danger online-only local-only" title="Bersihkan seluruh RAM, tutup semua koneksi ODBC, dan matikan server">⏻ Matikan Server</button>
+      <button id="btn-theme" class="btn btn-icon" title="Toggle Dark / Light Mode">☀</button>
+      <button id="btn-shutdown" class="btn btn-danger online-only local-only" title="Clear all RAM, close all ODBC connections, and shut down server">⏻ Stop Server</button>
     </div>
   </header>
 
-  <!-- STATUS PROSES & NOTIFIKASI PERMANEN DI BAWAH INPUT OBJEK -->
+  <!-- PERMANENT PROCESS STATUS & NOTIFICATION BAR -->
   <div id="proc-status-bar" class="proc-status-bar" role="status" aria-live="polite">
     <span id="proc-status-dot" class="proc-dot"></span>
-    <span id="proc-status-text" class="proc-status-text">Siap. Masukkan nama objek lalu klik Baca Source.</span>
-    <button id="proc-status-clear" type="button" class="btn btn-sm proc-status-clear" style="display:none;" title="Tutup pesan">✕</button>
+    <span id="proc-status-text" class="proc-status-text">Ready. Enter an object name and click Read Source.</span>
+    <button id="proc-status-clear" type="button" class="btn btn-sm proc-status-clear" style="display:none;" title="Dismiss message">✕</button>
   </div>
 
-  <!-- BARIS 2: SUB-BAR PENCARIAN DI BAWAH INPUT PROGRAM (ANTI-TUMPUK) -->
+  <!-- ROW 2: SEARCH SUB-BAR & LIBRARY PRESETS -->
   <div class="sub-searchbar" id="sub-searchbar">
-    <span class="sub-search-lbl">🔍 Pencarian (Ctrl+F):</span>
+    <span class="sub-search-lbl">🔍 Search (Ctrl+F):</span>
     <div class="sub-search-box">
-      <input id="inp-search" type="text" placeholder="Cari kata / variabel / SEQ…" autocomplete="off" />
+      <input id="inp-search" type="text" placeholder="Search keyword / variable / SEQ…" autocomplete="off" />
     </div>
-    <button id="btn-search-prev" type="button" class="btn btn-sm" title="Hasil sebelumnya (Shift+Enter)">▲</button>
-    <button id="btn-search-next" type="button" class="btn btn-sm" title="Hasil berikutnya (Enter)">▼</button>
-    <button id="btn-search-mode" type="button" class="btn btn-sm" title="Ganti mode Loncat atau Filter (pada kode mentah otomatis bersih tanpa remark hapus)">Loncat</button>
+    <button id="btn-search-prev" type="button" class="btn btn-sm" title="Previous match (Shift+Enter)">▲</button>
+    <button id="btn-search-next" type="button" class="btn btn-sm" title="Next match (Enter)">▼</button>
+    <button id="btn-search-mode" type="button" class="btn btn-sm" title="Switch between Jump or Filter mode (auto-strips delete banners on raw source)">Jump</button>
     <span id="search-meta" class="search-meta">0/0</span>
     <div class="preset-strip online-only" id="preset-strip">
-      <span class="preset-lbl">Preset Lib:</span>
+      <span class="preset-lbl">Lib Presets:</span>
       <div class="preset-chips" id="preset-chips"></div>
-      <button id="btn-preset-job" type="button" class="btn btn-sm" style="display:none;" title="Isi Lib dari *LIBL job AS/400 Anda">Job *LIBL</button>
-      <button id="btn-preset-save" type="button" class="btn btn-sm local-only" title="Simpan isi kotak Lib (*LIBL) saat ini ke Quick Chips permanen">+ Preset</button>
+      <button id="btn-preset-job" type="button" class="btn btn-sm" style="display:none;" title="Fill Lib from your AS/400 job *LIBL">Job *LIBL</button>
+      <button id="btn-preset-save" type="button" class="btn btn-sm local-only" title="Save current Lib (*LIBL) input to permanent Quick Chips">+ Preset</button>
     </div>
   </div>
 
-  <!-- WORKSPACE UTAMA: SIDEBAR TOMBOL VERTIKAL + OUTLINE + KANVAS KODE + INSPECTOR -->
+  <!-- MAIN WORKSPACE: ACTION RAIL + OUTLINE + CODE CANVAS + INSPECTOR -->
   <main class="workspace" id="workspace">
-    <!-- SIDEBAR TOMBOL KE BAWAH (LEGA & TERSTRUKTUR) -->
-    <nav class="action-rail" id="action-rail" aria-label="Menu Kontrol">
+    <!-- LEFT ACTION RAIL -->
+    <nav class="action-rail" id="action-rail" aria-label="Control Menu">
       <div class="rail-group">
-        <div class="rail-group-title">Tampilan</div>
-        <button id="tab-clean" class="vbtn active" title="Tampilkan Clean Flow (Kode Aktif)">
+        <div class="rail-group-title">View</div>
+        <button id="tab-clean" class="vbtn active" title="Show Clean Flow (Active Code)">
           <span class="vbtn-ico">📄</span>
           <span class="vbtn-lbl">Clean Flow</span>
           <span class="vbtn-badge" id="cnt-clean">0</span>
         </button>
-        <button id="tab-audit" class="vbtn" title="Tampilkan Audit / Marked (Source Mentah)">
+        <button id="tab-audit" class="vbtn" title="Show Audit / Marked (Raw Source)">
           <span class="vbtn-ico">🧾</span>
           <span class="vbtn-lbl">Audit / Marked</span>
           <span class="vbtn-badge" id="cnt-audit">0</span>
         </button>
       </div>
 
-
-
       <div class="rail-sep"></div>
 
       <div class="rail-group">
-        <div class="rail-group-title">Analisis &amp; Filter</div>
-        <button id="btn-impact" class="vbtn vbtn-impact" disabled title="Matriks Dampak CRUD (RPG I/O & EXEC SQL), External CALL, DTAARA & SRVPGM">
+        <div class="rail-group-title">Analysis &amp; Filter</div>
+        <button id="btn-impact" class="vbtn vbtn-impact" disabled title="Impact Matrix: CRUD (RPG I/O & EXEC SQL), External CALL, DTAARA & SRVPGM">
           <span class="vbtn-ico">📊</span>
-          <span class="vbtn-lbl">Matriks Dampak</span>
+          <span class="vbtn-lbl">Impact Matrix</span>
           <span class="vbtn-badge" id="cnt-impact">0</span>
         </button>
 
-        <button id="btn-diagram" class="vbtn vbtn-impact" disabled title="Export Flow Diagram ke Mermaid.js (.mmd) & Draw.io (.drawio)">
+        <button id="btn-diagram" class="vbtn vbtn-impact" disabled title="Interactive Process Flow, Call Graph, Mermaid.js (.mmd) & Draw.io (.drawio)">
           <span class="vbtn-ico">🔀</span>
           <span class="vbtn-lbl">Flow Diagram</span>
         </button>
-        <button id="btn-ds-spec" class="vbtn vbtn-impact" disabled title="Mini-App Spek DS Reader: Tabel Panjang/Posisi, Cek GAP/OVERLAP, JSON & Export Khusus DS">
+        <button id="btn-ds-spec" class="vbtn vbtn-impact" disabled title="DS Spec Reader: Byte Offset Table, Gap/Overlap Check, JSON Payload & Exports">
           <span class="vbtn-ico">🧩</span>
-          <span class="vbtn-lbl">Spek DS</span>
+          <span class="vbtn-lbl">DS Spec</span>
           <span class="vbtn-badge" id="cnt-ds">0</span>
         </button>
-        <button id="btn-relasi" class="vbtn vbtn-impact online-only" title="Mini-App Relasi Objek Mandiri (Shared Cache LAN · Bisa dibuka kapan saja tanpa perlu Baca Source dulu)">
+        <button id="btn-relasi" class="vbtn vbtn-impact online-only" title="Object Relations Mini-App (Shared SQLite Cache · Available anytime without loading source first)">
           <span class="vbtn-ico">🔗</span>
-          <span class="vbtn-lbl">Relasi Objek</span>
+          <span class="vbtn-lbl">Object Relations</span>
           <span class="vbtn-badge" id="cnt-rel-libs">0</span>
         </button>
-        <button id="btn-diff" class="vbtn vbtn-impact online-only" title="Bandingkan 2 Source RPG antar-library / environment secara side-by-side (RPG Diff)">
+        <button id="btn-diff" class="vbtn vbtn-impact online-only" title="Compare 2 RPG/CL sources across libraries or environments side-by-side (RPG Diff)">
           <span class="vbtn-ico">⚖</span>
           <span class="vbtn-lbl">RPG Diff</span>
         </button>
-        <button id="btn-back" class="vbtn" disabled title="Kembali ke posisi sebelumnya (Alt+Left)">
+        <button id="btn-back" class="vbtn" disabled title="Go back to previous position (Alt+Left)">
           <span class="vbtn-ico">←</span>
-          <span class="vbtn-lbl">Kembali</span>
+          <span class="vbtn-lbl">Back</span>
         </button>
-        <button id="btn-toggle-unused" class="vbtn toggle-warn" disabled title="Sembunyikan / tampilkan deklarasi redup (Unused Var/File/DS/KLIST/PLIST/PR/TAG)">
+        <button id="btn-toggle-unused" class="vbtn toggle-warn" disabled title="Hide / show dimmed unused declarations (Unused Var/File/DS/KLIST/PLIST/PR/TAG)">
           <span class="vbtn-ico">👁</span>
-          <span class="vbtn-lbl" id="lbl-toggle-unused">Sembunyikan Unused</span>
+          <span class="vbtn-lbl" id="lbl-toggle-unused">Hide Unused</span>
           <span class="vbtn-badge" id="cnt-unused">0</span>
         </button>
-        <button id="btn-toggle-decl" class="vbtn toggle-accent" disabled title="Sembunyikan semua baris deklarasi H/F/D agar fokus pada logika">
+        <button id="btn-toggle-decl" class="vbtn toggle-accent" disabled title="Hide all H/F/D declaration lines to focus on business logic">
           <span class="vbtn-ico">▤</span>
-          <span class="vbtn-lbl" id="lbl-toggle-decl">Sembunyikan H/F/D</span>
+          <span class="vbtn-lbl" id="lbl-toggle-decl">Hide H/F/D</span>
         </button>
-        <button id="btn-collapse-sr" class="vbtn" title="Lipat semua Subroutine & Procedure">
+        <button id="btn-collapse-sr" class="vbtn" title="Collapse all Subroutines & Procedures">
           <span class="vbtn-ico">⊟</span>
-          <span class="vbtn-lbl">Lipat Semua SR</span>
+          <span class="vbtn-lbl">Collapse All SR</span>
         </button>
-        <button id="btn-expand-all" class="vbtn" title="Buka semua lipatan blok">
+        <button id="btn-expand-all" class="vbtn" title="Expand all collapsed blocks">
           <span class="vbtn-ico">⊞</span>
-          <span class="vbtn-lbl">Buka Semua Blok</span>
+          <span class="vbtn-lbl">Expand All</span>
         </button>
       </div>
 
       <div class="rail-sep"></div>
 
       <div class="rail-group">
-        <div class="rail-group-title">Panel Layar</div>
-        <button id="btn-panel-outline" class="vbtn toggle-accent active" title="Tampilkan / Sembunyikan Panel Outline untuk memperluas layar kode">
+        <div class="rail-group-title">Layout Panels</div>
+        <button id="btn-panel-outline" class="vbtn toggle-accent active" title="Show / Hide Outline Panel to widen code view">
           <span class="vbtn-ico">◧</span>
-          <span class="vbtn-lbl">Panel Outline</span>
+          <span class="vbtn-lbl">Outline Panel</span>
         </button>
-        <button id="btn-panel-inspector" class="vbtn toggle-accent active" title="Tampilkan / Sembunyikan Panel Block Inspector / Where-Used">
+        <button id="btn-panel-inspector" class="vbtn toggle-accent active" title="Show / Hide Block Inspector / Where-Used Panel">
           <span class="vbtn-ico">◨</span>
-          <span class="vbtn-lbl">Panel Inspector</span>
+          <span class="vbtn-lbl">Inspector Panel</span>
         </button>
-        <button id="btn-reset-layout" class="vbtn" title="Kembalikan lebar semua panel & ukuran font kode ke standar">
+        <button id="btn-reset-layout" class="vbtn" title="Reset all panel widths and code font size to defaults">
           <span class="vbtn-ico">↺</span>
           <span class="vbtn-lbl">Reset Layout</span>
         </button>
@@ -174,77 +172,77 @@ __INLINE_CSS__
       <div class="rail-sep"></div>
 
       <div class="rail-group">
-        <div class="rail-group-title">Export File</div>
-        <button id="btn-exp-clean" class="vbtn" disabled title="Unduh Clean Flow (.TXT)">
+        <div class="rail-group-title">Export Files</div>
+        <button id="btn-exp-clean" class="vbtn" disabled title="Download Clean Flow (.TXT)">
           <span class="vbtn-ico">↓</span>
           <span class="vbtn-lbl">Clean Flow (.TXT)</span>
         </button>
-        <button id="btn-exp-marked" class="vbtn" disabled title="Unduh Audit / Marked (.TXT)">
+        <button id="btn-exp-marked" class="vbtn" disabled title="Download Audit / Marked (.TXT)">
           <span class="vbtn-ico">↓</span>
           <span class="vbtn-lbl">Marked Audit (.TXT)</span>
         </button>
-        <button id="btn-exp-xlsx" class="vbtn online-only" disabled title="Unduh Matriks Dampak & Unused ke Microsoft Excel (.XLSX)">
+        <button id="btn-exp-xlsx" class="vbtn online-only" disabled title="Download Impact Matrix & Unused Report as Excel (.XLSX)">
           <span class="vbtn-ico">📊</span>
-          <span class="vbtn-lbl">Dampak Excel (.XLSX)</span>
+          <span class="vbtn-lbl">Impact Excel (.XLSX)</span>
         </button>
-        <button id="btn-exp-html" class="vbtn online-only" disabled title="Unduh Offline Viewer (.HTML)">
+        <button id="btn-exp-html" class="vbtn online-only" disabled title="Download standalone Offline Viewer (.HTML)">
           <span class="vbtn-ico">↓</span>
-          <span class="vbtn-lbl">Viewer Offline (.HTML)</span>
+          <span class="vbtn-lbl">Offline Viewer (.HTML)</span>
         </button>
       </div>
     </nav>
-    <div class="splitter" id="split-rail" data-resize="rail" title="Geser untuk ubah lebar Menu Kiri · Klik ganda untuk reset"></div>
+    <div class="splitter" id="split-rail" data-resize="rail" title="Drag to resize Left Menu · Double-click to reset"></div>
 
-    <!-- PANEL OUTLINE -->
+    <!-- OUTLINE PANEL -->
     <aside class="panel panel-left" id="panel-outline">
       <div class="panel-title">
         <span>Outline &amp; Navigator</span>
         <span id="dialect-badge" style="color:var(--accent);font-family:var(--font-code);">—</span>
       </div>
       <div class="panel-body" id="outline-body">
-        <div style="color:var(--text-dim);font-size:12px;">Belum ada source yang dianalisis.</div>
+        <div style="color:var(--text-dim);font-size:12px;">No source analyzed yet.</div>
       </div>
     </aside>
-    <div class="splitter" id="split-outline" data-resize="outline" title="Geser untuk ubah lebar Panel Outline · Klik ganda untuk reset"></div>
+    <div class="splitter" id="split-outline" data-resize="outline" title="Drag to resize Outline Panel · Double-click to reset"></div>
 
-    <!-- KANVAS KODE UTAMA -->
+    <!-- MAIN CODE CANVAS -->
     <section class="canvas-wrap" id="canvas-wrap">
       <div class="breadcrumb-bar">
-        <span class="bc-label">Jalur Blok:</span>
+        <span class="bc-label">Block Path:</span>
         <div id="breadcrumb-trail" style="display:inline-flex;align-items:center;gap:4px;">
-          <span style="color:var(--text-dim);">Klik baris kode untuk inspeksi blok · Klik ganda variabel untuk Where-Used</span>
+          <span style="color:var(--text-dim);">Click a code line to inspect block · Double-click a variable for Where-Used</span>
         </div>
         <div id="meta-inline" class="meta-inline"></div>
       </div>
 
       <div id="focus-banner" class="focus-banner">
-        <span id="focus-banner-text">Mode Fokus</span>
-        <button id="btn-exit-focus" class="btn btn-sm" style="margin-left:auto;">✕ Tampilkan Semua Kode</button>
+        <span id="focus-banner-text">Focus Mode</span>
+        <button id="btn-exit-focus" class="btn btn-sm" style="margin-left:auto;">✕ Show All Code</button>
       </div>
 
       <div class="code-hdr" id="code-hdr">
         <span class="col-seq">SEQ</span>
         <span class="col-sp">SP</span>
         <span class="col-fold"></span>
-        <span id="code-hdr-title">ALUR &amp; KODE AKTIF</span>
-        <button id="btn-toggle-audit-tag" type="button" class="btn btn-sm audit-tag-btn" style="display:none;" title="Sembunyikan semua banner remark [HAPUS | ...] pada kode mentah agar bersih dibaca">👁 Sembunyikan Tag Hapus</button>
-        <div class="code-zoom-ctrl" title="Ubah ukuran font khusus tampilan kode saja">
-          <button id="btn-font-dec" type="button" class="zoom-btn" title="Perkecil font kode (A-)">A-</button>
-          <button id="btn-font-reset" type="button" class="zoom-btn zoom-val" title="Reset ukuran font kode ke 13px">13px</button>
-          <button id="btn-font-inc" type="button" class="zoom-btn" title="Perbesar font kode (A+)">A+</button>
+        <span id="code-hdr-title">ACTIVE FLOW &amp; CODE</span>
+        <button id="btn-toggle-audit-tag" type="button" class="btn btn-sm audit-tag-btn" style="display:none;" title="Hide all [REMOVE | ...] remark banners in raw source for cleaner reading">👁 Hide Remove Tags</button>
+        <div class="code-zoom-ctrl" title="Adjust code editor font size only">
+          <button id="btn-font-dec" type="button" class="zoom-btn" title="Decrease code font (A-)">A-</button>
+          <button id="btn-font-reset" type="button" class="zoom-btn zoom-val" title="Reset code font size to 13px">13px</button>
+          <button id="btn-font-inc" type="button" class="zoom-btn" title="Increase code font (A+)">A+</button>
         </div>
       </div>
       <div class="code-scroll" id="code-scroll">
         <div class="empty-state" id="empty-state">
           <h2>AS/400 RPG Dead-Code Cleaner &amp; Flow Reader</h2>
-          <p>Hubungkan ke AS/400 menggunakan akun Anda sendiri (100% Read-Only &amp; Pure-RAM, sesi terisolasi per browser), masukkan daftar Library (*LIBL) dan Nama Object Program, lalu klik <strong>Baca Source</strong>.</p>
-          <p style="font-size:11.5px;color:var(--text-dim);">Tips: Geser garis pemisah antar panel untuk mengatur lebar layar secara manual, dan gunakan tombol <strong>A- / A+</strong> di pojok kanan atas area kode untuk memperkecil/memperbesar tulisan kode saja.</p>
+          <p>Connect to AS/400 using your own account (100% Read-Only &amp; Pure-RAM, isolated per browser session), enter your Library List (*LIBL) and Program Object name, then click <strong>Read Source</strong>.</p>
+          <p style="font-size:11.5px;color:var(--text-dim);">Tip: Drag any panel divider to resize panes, and use <strong>A- / A+</strong> at the top-right of the code area to zoom code text.</p>
         </div>
       </div>
     </section>
-    <div class="splitter" id="split-inspector" data-resize="inspector" title="Geser untuk ubah lebar Panel Inspector · Klik ganda untuk reset"></div>
+    <div class="splitter" id="split-inspector" data-resize="inspector" title="Drag to resize Inspector Panel · Double-click to reset"></div>
 
-    <!-- PANEL KANAN: BLOCK INSPECTOR & WHERE-USED -->
+    <!-- RIGHT PANEL: BLOCK INSPECTOR & WHERE-USED -->
     <aside class="panel panel-right" id="panel-inspector">
       <div class="panel-title">
         <div class="tabs-inline">
@@ -255,7 +253,7 @@ __INLINE_CSS__
       </div>
       <div class="panel-body" id="inspector-body">
         <div style="color:var(--text-dim);font-size:12px;">
-          Klik baris blok untuk melihat isi, cabang, <strong>Dipanggil Oleh (Callers)</strong>, dan panggilan di dalamnya. Atau klik ganda variabel untuk <strong>Where-Used</strong>.
+          Click any block line to inspect its condition, branches, <strong>Callers</strong>, EXSR/Proc calls, and EXEC SQL. Or double-click a variable for <strong>Where-Used</strong>.
         </div>
       </div>
     </aside>
@@ -267,15 +265,15 @@ __INLINE_CSS__
   </footer>
 </div>
 
-<!-- MODAL LOGIN -->
+<!-- LOGIN MODAL -->
 <div id="login-modal" class="modal-backdrop">
   <div class="modal">
-    <h3>Login AS/400 (Sesi Privat · Read-Only)</h3>
-    <div class="modal-sub">Setiap laptop/tab menggunakan sesi login AS/400 masing-masing. Password hanya lewat RAM dan otomatis logout saat tab ditutup atau idle.</div>
-    <div id="driver-info" class="driver-info">Mendeteksi driver ODBC IBM i di server…</div>
+    <h3>AS/400 Login (Private Session · Read-Only)</h3>
+    <div class="modal-sub">Each browser/client maintains an isolated AS/400 session. Credentials stay in RAM only and are cleared on logout or idle timeout.</div>
+    <div id="driver-info" class="driver-info">Detecting IBM i ODBC driver on server…</div>
     <form id="login-form">
       <div class="form-row">
-        <label for="login-host">IP / Host AS/400</label>
+        <label for="login-host">AS/400 IP / Host</label>
         <input id="login-host" type="text" placeholder="10.x.x.x" required autocomplete="off" />
       </div>
       <div class="form-row">
@@ -288,19 +286,19 @@ __INLINE_CSS__
       </div>
       <div id="login-err" class="modal-err"></div>
       <div class="modal-footer">
-        <button type="button" id="btn-login-cancel" class="btn">Tutup</button>
-        <button type="submit" id="btn-login-submit" class="btn btn-primary">Hubungkan</button>
+        <button type="button" id="btn-login-cancel" class="btn">Close</button>
+        <button type="submit" id="btn-login-submit" class="btn btn-primary">Connect</button>
       </div>
     </form>
   </div>
 </div>
 
-<!-- MODAL MATRIKS DAMPAK -->
+<!-- IMPACT MATRIX MODAL -->
 <div id="impact-modal" class="modal-backdrop">
   <div class="modal modal-wide">
-    <h3>📊 Matriks Dampak Program — CRUD Database, CALL, DTAARA &amp; SRVPGM</h3>
-    <div class="modal-sub">Merangkum seluruh operasi PF/LF/Tabel (RPG I/O + DSPPGMREF + EXEC SQL), External Program CALL, serta referensi *DTAARA &amp; *SRVPGM. Klik nomor SEQ untuk langsung melompat ke baris kode.</div>
-    <div class="modal-status-bar" data-modal-status="1" style="display:none;"><span class="proc-dot"></span><span class="modal-status-text"></span><button type="button" class="btn btn-sm proc-status-clear" title="Tutup pesan">✕</button></div>
+    <h3>📊 Program Impact Matrix — Database CRUD, CALL, DTAARA &amp; SRVPGM</h3>
+    <div class="modal-sub">Summarizes all PF/LF/Table operations (RPG I/O + DSPPGMREF + EXEC SQL), External Program CALLs, and *DTAARA / *SRVPGM references. Click any SEQ number to jump directly to the code line.</div>
+    <div class="modal-status-bar" data-modal-status="1" style="display:none;"><span class="proc-dot"></span><span class="modal-status-text"></span><button type="button" class="btn btn-sm proc-status-clear" title="Dismiss message">✕</button></div>
     <div class="tabs-inline" style="margin-bottom:10px;align-self:flex-start;">
       <button id="itab-crud" class="tab-btn active">Database / File CRUD (0)</button>
       <button id="itab-calls" class="tab-btn">External Program CALL (0)</button>
@@ -309,42 +307,42 @@ __INLINE_CSS__
     <div id="impact-body" class="modal-scroll"></div>
     <div class="modal-footer">
       <button type="button" id="btn-impact-xlsx" class="btn online-only">📊 Export Excel (.XLSX)</button>
-      <button type="button" id="btn-impact-close" class="btn btn-primary">Tutup</button>
+      <button type="button" id="btn-impact-close" class="btn btn-primary">Close</button>
     </div>
   </div>
 </div>
 
-<!-- MODAL FLOW DIAGRAM TERPADU (ALUR PROSES START->STOP + CALL GRAPH + FLOWCHART) -->
+<!-- FLOW DIAGRAM MODAL (PROCESS FLOW START->STOP + CALL GRAPH + FLOWCHART) -->
 <div id="diagram-modal" class="modal-backdrop">
   <div class="modal modal-pf">
     <div class="ds-modal-hdr">
-      <h3>🔀 Flow Diagram <span style="font-size:11px;font-weight:500;color:var(--text-muted);">— Alur Proses (Start → Stop) · Call Graph · Flowchart · Export Mermaid &amp; Draw.io</span></h3>
-      <button type="button" id="btn-diag-close-top" class="btn btn-sm" title="Tutup (Esc)">✕</button>
+      <h3>🔀 Flow Diagram <span style="font-size:11px;font-weight:500;color:var(--text-muted);">— Process Flow (Start → Stop) · Call Graph · Flowchart · Export Mermaid &amp; Draw.io</span></h3>
+      <button type="button" id="btn-diag-close-top" class="btn btn-sm" title="Close (Esc)">✕</button>
     </div>
-    <div class="modal-status-bar" data-modal-status="1" style="display:none;"><span class="proc-dot"></span><span class="modal-status-text"></span><button type="button" class="btn btn-sm proc-status-clear" title="Tutup pesan">✕</button></div>
+    <div class="modal-status-bar" data-modal-status="1" style="display:none;"><span class="proc-dot"></span><span class="modal-status-text"></span><button type="button" class="btn btn-sm proc-status-clear" title="Dismiss message">✕</button></div>
 
     <div class="pf-toolbar">
       <div class="tabs-inline">
-        <button type="button" id="dtab-process" class="tab-btn active">🧭 Alur Proses (Start → Stop)</button>
-        <button type="button" id="dtab-callgraph" class="tab-btn">Call Graph Program</button>
+        <button type="button" id="dtab-process" class="tab-btn active">🧭 Process Flow (Start → Stop)</button>
+        <button type="button" id="dtab-callgraph" class="tab-btn">Program Call Graph</button>
         <button type="button" id="dtab-flowchart" class="tab-btn">Flowchart per SR / Proc</button>
       </div>
-      <select id="sel-diag-target" style="display:none;background:var(--bg-input);color:var(--text-main);border:1px solid var(--border);border-radius:6px;padding:5px 8px;font-size:12px;font-family:var(--font-code);" title="Pilih Subroutine / Procedure / Mainline"></select>
+      <select id="sel-diag-target" style="display:none;background:var(--bg-input);color:var(--text-main);border:1px solid var(--border);border-radius:6px;padding:5px 8px;font-size:12px;font-family:var(--font-code);" title="Select Subroutine / Procedure / Mainline"></select>
       <div id="pf-subbar" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto;">
         <div class="tabs-inline">
-          <button type="button" id="pftab-spine" class="tab-btn active">Flow Besar (Spine + I/O)</button>
-          <button type="button" id="pftab-compact" class="tab-btn">Super Ringkas</button>
+          <button type="button" id="pftab-spine" class="tab-btn active">Full Spine (+ I/O)</button>
+          <button type="button" id="pftab-compact" class="tab-btn">Super Compact</button>
         </div>
-        <div class="pf-lvl-ctrl" title="Atur kedalaman level Subroutine/Procedure yang dibuka otomatis (Lv 0 s/d Akhir)">
-          <button type="button" id="btn-pf-lvl-dec" class="btn btn-sm" title="Turunkan 1 level">−</button>
+        <div class="pf-lvl-ctrl" title="Set auto-expand Subroutine/Procedure depth (Lv 0 to End)">
+          <button type="button" id="btn-pf-lvl-dec" class="btn btn-sm" title="Decrease 1 level">−</button>
           <select id="sel-pf-level" class="btn btn-sm" style="padding:3px 6px;min-width:116px;cursor:pointer;">
             <option value="0">Lv 0 (Mainline)</option>
           </select>
-          <button type="button" id="btn-pf-lvl-inc" class="btn btn-sm" title="Naikkan 1 level">+</button>
+          <button type="button" id="btn-pf-lvl-inc" class="btn btn-sm" title="Increase 1 level">+</button>
         </div>
-        <button type="button" id="btn-pf-expand-all" class="btn btn-sm btn-primary" title="Buka semua level dari Lv 1 hingga ujung terdalam">⊞ Buka Semua</button>
-        <button type="button" id="btn-pf-collapse-all" class="btn btn-sm" title="Lipat semua kembali ke Mainline saja (Lv 0)">⊟ Lipat</button>
-        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--text-muted);cursor:pointer;user-select:none;" title="Centang jika ingin ikut membuka subroutine utilitas (dipanggil >= 4x) saat perluasan level">
+        <button type="button" id="btn-pf-expand-all" class="btn btn-sm btn-primary" title="Expand all levels down to the deepest routine">⊞ Expand All</button>
+        <button type="button" id="btn-pf-collapse-all" class="btn btn-sm" title="Collapse all back to Mainline only (Lv 0)">⊟ Collapse</button>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--text-muted);cursor:pointer;user-select:none;" title="Include utility subroutines (called >= 4x) when expanding levels">
           <input type="checkbox" id="chk-pf-inc-util" /> Util
         </label>
         <span id="pf-meta-info" style="font-size:11px;color:var(--text-muted);font-family:var(--font-code);"></span>
@@ -352,43 +350,43 @@ __INLINE_CSS__
     </div>
 
     <div id="pf-body" class="pf-body">
-      <div style="color:var(--text-dim);padding:24px;text-align:center;">Analisis program terlebih dahulu untuk melihat alur proses eksekusi.</div>
+      <div style="color:var(--text-dim);padding:24px;text-align:center;">Analyze a program first to view its execution process flow.</div>
     </div>
     <div id="diag-text-wrap" style="display:none;flex:1;padding:12px 16px;flex-direction:column;min-height:0;background:var(--bg-app);">
-      <textarea id="diag-preview" class="diagram-preview" readonly spellcheck="false" placeholder="Memuat pratinjau Mermaid.js..."></textarea>
+      <textarea id="diag-preview" class="diagram-preview" readonly spellcheck="false" placeholder="Loading Mermaid.js preview..."></textarea>
     </div>
 
     <div class="ds-modal-footer">
       <div class="ds-export-group">
         <span class="ds-export-lbl">Export Diagram:</span>
-        <button type="button" id="btn-diag-copy" class="btn btn-sm">📋 Salin Mermaid</button>
-        <button type="button" id="btn-diag-process" class="btn btn-sm online-only">↓ Alur Proses (.TXT)</button>
-        <button type="button" id="btn-diag-drawio" class="btn btn-sm btn-primary">↓ File Draw.io (.DRAWIO)</button>
+        <button type="button" id="btn-diag-copy" class="btn btn-sm">📋 Copy Mermaid</button>
+        <button type="button" id="btn-diag-process" class="btn btn-sm online-only">↓ Process Flow (.TXT)</button>
+        <button type="button" id="btn-diag-drawio" class="btn btn-sm btn-primary">↓ Draw.io File (.DRAWIO)</button>
       </div>
-      <button type="button" id="btn-diag-close" class="btn">Tutup</button>
+      <button type="button" id="btn-diag-close" class="btn">Close</button>
     </div>
   </div>
 </div>
 
-<!-- MINI-APP MODAL RELASI OBJEK (SHARED CACHE LAN · OFFLINE-FIRST · FULL IMPACT) -->
+<!-- OBJECT RELATIONS MODAL (SHARED SQLITE CACHE · OFFLINE-FIRST · FULL IMPACT) -->
 <div id="rel-modal" class="modal-backdrop">
   <div class="modal modal-rel">
     <div class="ds-modal-hdr">
-      <h3>🔗 Relasi Objek &amp; Full Impact <span style="font-size:11px;font-weight:500;color:var(--text-muted);">— Shared SQLite Cache (ACID) · Pre-Check &amp; Delta Upsert · PF→LF · Trace *VARIABLE</span></h3>
-      <button type="button" id="btn-rel-close-top" class="btn btn-sm" title="Tutup (Esc)">✕</button>
+      <h3>🔗 Object Relations &amp; Full Impact <span style="font-size:11px;font-weight:500;color:var(--text-muted);">— Shared SQLite Cache (ACID) · Pre-Check &amp; Delta Upsert · PF→LF · Trace *VARIABLE</span></h3>
+      <button type="button" id="btn-rel-close-top" class="btn btn-sm" title="Close (Esc)">✕</button>
     </div>
-    <div class="modal-status-bar" data-modal-status="1" style="display:none;"><span class="proc-dot"></span><span class="modal-status-text"></span><button type="button" class="btn btn-sm proc-status-clear" title="Tutup pesan">✕</button></div>
+    <div class="modal-status-bar" data-modal-status="1" style="display:none;"><span class="proc-dot"></span><span class="modal-status-text"></span><button type="button" class="btn btn-sm proc-status-clear" title="Dismiss message">✕</button></div>
 
     <form id="rel-query-form" class="rel-bar">
       <label for="rel-inp-libs">Lib (*LIBL):</label>
       <input id="rel-inp-libs" type="text" placeholder="PGMLIB, SRCLIB" autocomplete="off" />
       <label for="rel-inp-tgts">Obj / File:</label>
       <input id="rel-inp-tgts" type="text" placeholder="MYPGM / LIB/OBJ" autocomplete="off" />
-      <button type="submit" id="btn-rel-analyze" class="btn btn-sm btn-primary">🔍 Analisis Relasi</button>
-      <label class="online-only" style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--text-muted);cursor:pointer;user-select:none;" title="Otomatis sinkronkan library yang belum ada di Shared Cache (DSPOBJD + DSPDBR + DSPPGMREF *ALL termasuk CL/CLLE/COBOL/RPG) seperti skrip CLI">
+      <button type="submit" id="btn-rel-analyze" class="btn btn-sm btn-primary">🔍 Analyze Relations</button>
+      <label class="online-only" style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--text-muted);cursor:pointer;user-select:none;" title="Automatically sync libraries not yet in Shared Cache (DSPOBJD + DSPDBR + DSPPGMREF *ALL including CL/CLLE/COBOL/RPG)">
         <input type="checkbox" id="chk-rel-autosync" checked /> Auto-Sync (Online)
       </label>
-      <button type="button" id="btn-rel-use-all-libs" class="btn btn-sm" title="Isi Lib dengan semua library yang sudah ada di Shared Cache server">Pakai Semua Cache</button>
+      <button type="button" id="btn-rel-use-all-libs" class="btn btn-sm" title="Populate Lib with all libraries currently stored in Shared Cache">Use All Cached</button>
       <span id="rel-speed-info" style="font-size:11px;color:var(--text-muted);margin-left:auto;font-family:var(--font-code);"></span>
     </form>
 
@@ -398,37 +396,37 @@ __INLINE_CSS__
         <button type="button" id="reltab-caller" class="tab-btn">⬆ Caller / Where-Used (0)</button>
         <button type="button" id="reltab-var" class="tab-btn">⚡ Trace *VARIABLE (0)</button>
         <button type="button" id="reltab-tree" class="tab-btn">🌳 Impact Tree (1–10L)</button>
-        <button type="button" id="reltab-lfkeys" class="tab-btn" style="display:none;">🗝 LF Relasi (0)</button>
-        <button type="button" id="reltab-sync" class="tab-btn">⚙ Status &amp; Sync Cache</button>
+        <button type="button" id="reltab-lfkeys" class="tab-btn" style="display:none;">🗝 LF Relations (0)</button>
+        <button type="button" id="reltab-sync" class="tab-btn">⚙ Cache Status &amp; Sync</button>
       </div>
-      <span id="rel-cache-badge" style="font-size:11px;color:var(--accent);font-family:var(--font-code);">Cache: memuat…</span>
+      <span id="rel-cache-badge" style="font-size:11px;color:var(--accent);font-family:var(--font-code);">Cache: loading…</span>
     </div>
 
     <div id="rel-body" class="rel-body">
-      <div style="color:var(--text-dim);padding:24px;text-align:center;">Masukkan Scope Library &amp; Target Objek/File lalu klik <strong>🔍 Analisis Lokal</strong> (instan &lt;5 ms dari Shared Cache server), atau buka tab <strong>⚙ Status &amp; Sync Cache</strong> untuk menarik library baru dari AS/400.</div>
+      <div style="color:var(--text-dim);padding:24px;text-align:center;">Enter Library Scope &amp; Target Object/File and click <strong>🔍 Analyze Relations</strong> (instant &lt;5 ms from Shared Cache), or open the <strong>⚙ Cache Status &amp; Sync</strong> tab to sync libraries from AS/400.</div>
     </div>
 
     <div class="ds-modal-footer">
       <div class="ds-export-group">
-        <span class="ds-export-lbl">Export Relasi:</span>
+        <span class="ds-export-lbl">Export Relations:</span>
         <button type="button" id="btn-rel-exp-xlsx" class="btn btn-sm btn-primary" disabled>📊 Excel (.XLSX)</button>
         <button type="button" id="btn-rel-exp-csv" class="btn btn-sm" disabled>↓ CSV (.CSV)</button>
         <button type="button" id="btn-rel-exp-txt" class="btn btn-sm" disabled>↓ Report (.TXT)</button>
       </div>
-      <button type="button" id="btn-rel-close" class="btn">Tutup</button>
+      <button type="button" id="btn-rel-close" class="btn">Close</button>
     </div>
   </div>
 </div>
 
 
-<!-- MINI-APP MODAL RPG DIFF (SIDE-BY-SIDE COMPARE ANTAR-LIBRARY / ENVIRONMENT) -->
+<!-- RPG DIFF MODAL (SIDE-BY-SIDE COMPARE ACROSS LIBRARIES / ENVIRONMENTS) -->
 <div id="diff-modal" class="modal-backdrop">
   <div class="modal modal-rel">
     <div class="ds-modal-hdr">
-      <h3>⚖ RPG / CL Diff <span style="font-size:11px;font-weight:500;color:var(--text-muted);">— Mentah 100% (SEU) vs Tanpa Komentar · RAM Cache · Loncat Beda · Export HTML / TXT</span></h3>
-      <button type="button" id="btn-diff-close-top" class="btn btn-sm" title="Tutup (Esc)">✕</button>
+      <h3>⚖ RPG / CL Diff <span style="font-size:11px;font-weight:500;color:var(--text-muted);">— 100% Raw (SEU) vs Ignore Comments · RAM Cache · Jump Changes · Export HTML / TXT</span></h3>
+      <button type="button" id="btn-diff-close-top" class="btn btn-sm" title="Close (Esc)">✕</button>
     </div>
-    <div class="modal-status-bar" data-modal-status="1" style="display:none;"><span class="proc-dot"></span><span class="modal-status-text"></span><button type="button" class="btn btn-sm proc-status-clear" title="Tutup pesan">✕</button></div>
+    <div class="modal-status-bar" data-modal-status="1" style="display:none;"><span class="proc-dot"></span><span class="modal-status-text"></span><button type="button" class="btn btn-sm proc-status-clear" title="Dismiss message">✕</button></div>
 
     <form id="diff-form" class="rel-bar">
       <label for="diff-lib-a">Lib A:</label>
@@ -440,70 +438,70 @@ __INLINE_CSS__
       <input id="diff-lib-b" type="text" placeholder="USRLIBPRD" style="width:130px;" autocomplete="off" />
       <label for="diff-obj-b">Obj B:</label>
       <input id="diff-obj-b" type="text" placeholder="MYPGM" style="width:115px;" autocomplete="off" />
-      <button type="submit" id="btn-diff-run" class="btn btn-sm btn-primary">⚖ Bandingkan</button>
-      <button type="button" id="btn-diff-refresh" class="btn btn-sm" title="Refresh paksa 2 source dari AS/400 (abaikan RAM Cache)" disabled>↻</button>
+      <button type="submit" id="btn-diff-run" class="btn btn-sm btn-primary">⚖ Compare</button>
+      <button type="button" id="btn-diff-refresh" class="btn btn-sm" title="Force refresh both sources from AS/400 (bypass RAM Cache)" disabled>↻</button>
     </form>
 
     <div class="rel-tabs-bar" style="gap:8px;flex-wrap:wrap;">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--text-muted);">
         <div class="tabs-inline" style="margin-right:4px;">
-          <button type="button" id="btn-diff-mode-raw" class="tab-btn" title="Bandingkan 100% source mentah persis seperti SEU (termasuk komentar & remark kolom 1-5)">📄 Mentah 100% (SEU)</button>
-          <button type="button" id="btn-diff-mode-clean" class="tab-btn active" title="Bandingkan source mentah tanpa komentar & remark modif kolom 1-5 (0 query AS/400)">🧹 Abaikan Komentar</button>
+          <button type="button" id="btn-diff-mode-raw" class="tab-btn" title="Compare 100% raw source exactly as in SEU (including comments & cols 1-5 remarks)">📄 100% Raw (SEU)</button>
+          <button type="button" id="btn-diff-mode-clean" class="tab-btn active" title="Compare source ignoring comments and cols 1-5 modification marks (0 AS/400 queries)">🧹 Ignore Comments</button>
         </div>
         <input type="checkbox" id="chk-diff-nocmt" checked style="display:none;" />
-        <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" id="chk-diff-nows" /> Abaikan Spasi</label>
-        <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" id="chk-diff-onlychg" /> Hanya Berbeda</label>
+        <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" id="chk-diff-nows" /> Ignore Whitespace</label>
+        <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;"><input type="checkbox" id="chk-diff-onlychg" /> Changed Only</label>
         <span style="display:inline-flex;align-items:center;gap:4px;margin-left:4px;">
-          <button type="button" id="btn-diff-prev" class="btn btn-sm" title="Loncat ke blok perbedaan sebelumnya" disabled>▲ Beda</button>
-          <button type="button" id="btn-diff-next" class="btn btn-sm" title="Loncat ke blok perbedaan berikutnya" disabled>▼ Beda</button>
+          <button type="button" id="btn-diff-prev" class="btn btn-sm" title="Jump to previous change hunk" disabled>▲ Prev</button>
+          <button type="button" id="btn-diff-next" class="btn btn-sm" title="Jump to next change hunk" disabled>▼ Next</button>
           <span id="diff-nav-pos" style="font-family:var(--font-code);font-size:11px;color:var(--text-muted);min-width:34px;text-align:center;">0/0</span>
         </span>
       </div>
-      <span id="diff-stats-badge" style="font-size:11px;color:var(--accent);font-family:var(--font-code);">Siap membandingkan 2 source RPG / CL di RAM</span>
+      <span id="diff-stats-badge" style="font-size:11px;color:var(--accent);font-family:var(--font-code);">Ready to compare 2 RPG / CL sources in RAM</span>
     </div>
 
     <div id="diff-body" class="rel-body" style="padding:0;">
-      <div style="color:var(--text-dim);padding:28px;text-align:center;">Masukkan <strong>Lib A / Obj A</strong> dan <strong>Lib B / Obj B</strong> lalu klik <strong>⚖ Bandingkan</strong> untuk melihat perbedaan source secara berdampingan.</div>
+      <div style="color:var(--text-dim);padding:28px;text-align:center;">Enter <strong>Lib A / Obj A</strong> and <strong>Lib B / Obj B</strong>, then click <strong>⚖ Compare</strong> to view side-by-side differences.</div>
     </div>
 
     <div class="ds-modal-footer">
       <div class="ds-export-group">
-        <span class="ds-export-lbl">Export Hasil Diff:</span>
-        <button type="button" id="btn-diff-exp-html" class="btn btn-sm btn-primary" disabled>↓ Report HTML (.HTML)</button>
+        <span class="ds-export-lbl">Export Diff Report:</span>
+        <button type="button" id="btn-diff-exp-html" class="btn btn-sm btn-primary" disabled>↓ HTML Report (.HTML)</button>
         <button type="button" id="btn-diff-exp-txt" class="btn btn-sm" disabled>↓ Unified Diff (.TXT)</button>
       </div>
-      <button type="button" id="btn-diff-close" class="btn">Tutup</button>
+      <button type="button" id="btn-diff-close" class="btn">Close</button>
     </div>
   </div>
 </div>
 
-<!-- MINI-APP MODAL SPEK DS READER -->
+<!-- DS SPEC READER MODAL -->
 <div id="ds-modal" class="modal-backdrop">
   <div class="modal modal-ds">
     <div class="ds-modal-hdr">
-      <h3>🧩 Spek DS Reader <span style="font-size:11px;font-weight:500;color:var(--text-muted);">— Pure-RAM · On-Demand SYSCOLUMNS · Multi-Object &amp; Export Terpisah</span></h3>
-      <button type="button" id="btn-ds-close-top" class="btn btn-sm" title="Tutup (Esc)">✕</button>
+      <h3>🧩 DS Spec Reader <span style="font-size:11px;font-weight:500;color:var(--text-muted);">— Pure-RAM · On-Demand SYSCOLUMNS · Multi-Object &amp; Separate Export</span></h3>
+      <button type="button" id="btn-ds-close-top" class="btn btn-sm" title="Close (Esc)">✕</button>
     </div>
-    <div class="modal-status-bar" data-modal-status="1" style="display:none;"><span class="proc-dot"></span><span class="modal-status-text"></span><button type="button" class="btn btn-sm proc-status-clear" title="Tutup pesan">✕</button></div>
+    <div class="modal-status-bar" data-modal-status="1" style="display:none;"><span class="proc-dot"></span><span class="modal-status-text"></span><button type="button" class="btn btn-sm proc-status-clear" title="Dismiss message">✕</button></div>
 
     <form id="ds-load-form" class="ds-loader-bar online-only">
       <label for="ds-inp-libs">Lib (*LIBL):</label>
       <input id="ds-inp-libs" type="text" placeholder="PGMLIB, SRCLIB" autocomplete="off" />
-      <label for="ds-inp-obj">Obj Tambahan:</label>
+      <label for="ds-inp-obj">Add Object:</label>
       <input id="ds-inp-obj" type="text" placeholder="MYPGM / LIB/OBJ" autocomplete="off" />
-      <button type="submit" id="btn-ds-add" class="btn btn-sm btn-primary">+ Muat / Tambah</button>
-      <button type="button" id="btn-ds-clear" class="btn btn-sm" title="Bersihkan katalog DS & cache PF sementara di RAM">Bersihkan</button>
+      <button type="submit" id="btn-ds-add" class="btn btn-sm btn-primary">+ Load / Add</button>
+      <button type="button" id="btn-ds-clear" class="btn btn-sm" title="Clear temporary DS catalog and PF cache in RAM">Clear</button>
       <span id="ds-load-status" style="font-size:11px;color:var(--text-muted);margin-left:auto;"></span>
     </form>
 
     <div class="ds-modal-body">
       <div class="ds-cat-pane">
         <div class="ds-cat-top">
-          <input id="ds-filter" type="text" placeholder="Filter / wildcard (cth: DS*, *REQ)…" autocomplete="off" />
+          <input id="ds-filter" type="text" placeholder="Filter / wildcard (e.g. DS*, *REQ)…" autocomplete="off" />
           <div class="ds-cat-actions">
-            <button type="button" id="btn-ds-sel-all" class="btn btn-sm">Pilih Semua</button>
-            <button type="button" id="btn-ds-sel-none" class="btn btn-sm">Batal</button>
-            <span id="ds-sel-count" style="margin-left:auto;font-family:var(--font-code);">0 dipilih</span>
+            <button type="button" id="btn-ds-sel-all" class="btn btn-sm">Select All</button>
+            <button type="button" id="btn-ds-sel-none" class="btn btn-sm">Clear</button>
+            <span id="ds-sel-count" style="margin-left:auto;font-family:var(--font-code);">0 selected</span>
           </div>
         </div>
         <div id="ds-cat-list" class="ds-cat-list"></div>
@@ -512,29 +510,29 @@ __INLINE_CSS__
       <div class="ds-preview-pane">
         <div class="ds-preview-bar">
           <div class="tabs-inline">
-            <button type="button" id="dstab-table" class="tab-btn active">📋 Tabel Spec</button>
+            <button type="button" id="dstab-table" class="tab-btn active">📋 Spec Table</button>
             <button type="button" id="dstab-json" class="tab-btn">{ } JSON Payload</button>
           </div>
           <div style="display:flex;gap:6px;">
-            <button type="button" id="btn-ds-copy-txt" class="btn btn-sm" disabled>📋 Salin Tabel</button>
-            <button type="button" id="btn-ds-copy-json" class="btn btn-sm" disabled>📋 Salin JSON</button>
+            <button type="button" id="btn-ds-copy-txt" class="btn btn-sm" disabled>📋 Copy Table</button>
+            <button type="button" id="btn-ds-copy-json" class="btn btn-sm" disabled>📋 Copy JSON</button>
           </div>
         </div>
         <div id="ds-preview-body" class="ds-preview-body">
-          <div style="color:var(--text-dim);padding:24px;text-align:center;">Centang satu atau beberapa DS di panel kiri untuk melihat spek posisi, validasi GAP/OVERLAP, dan JSON payload.</div>
+          <div style="color:var(--text-dim);padding:24px;text-align:center;">Check one or more Data Structures on the left panel to inspect byte positions, GAP/OVERLAP validation, and JSON payload.</div>
         </div>
       </div>
     </div>
 
     <div class="ds-modal-footer">
       <div class="ds-export-group">
-        <span class="ds-export-lbl" id="ds-exp-lbl">Export DS Terpilih (0):</span>
-        <button type="button" id="btn-ds-exp-txt" class="btn btn-sm" disabled>↓ Tabel Spec (.TXT)</button>
+        <span class="ds-export-lbl" id="ds-exp-lbl">Export Selected DS (0):</span>
+        <button type="button" id="btn-ds-exp-txt" class="btn btn-sm" disabled>↓ Spec Table (.TXT)</button>
         <button type="button" id="btn-ds-exp-json" class="btn btn-sm" disabled>↓ JSON (.TXT)</button>
         <button type="button" id="btn-ds-exp-xlsx" class="btn btn-sm btn-primary online-only" disabled>📊 Excel DS (.XLSX)</button>
         <button type="button" id="btn-ds-exp-csv" class="btn btn-sm" disabled>↓ CSV (.CSV)</button>
       </div>
-      <button type="button" id="btn-ds-close" class="btn">Tutup</button>
+      <button type="button" id="btn-ds-close" class="btn">Close</button>
     </div>
   </div>
 </div>

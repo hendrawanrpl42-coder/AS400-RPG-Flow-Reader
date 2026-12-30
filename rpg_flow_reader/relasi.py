@@ -2952,9 +2952,9 @@ def build_rel_report_txt(analysis_result, library_list):
         "=" * 140,
         f" REPORT GENERATED : {ts} | MODE: SHARED DISK/RAM CACHE",
         f" SYSTEM COPYRIGHT : {APP_COPYRIGHT}",
-        f" SCOPE LIBRARIES  : {', '.join(library_list)} (Urutan *LIBL)",
+        f" SCOPE LIBRARIES  : {', '.join(library_list)} (*LIBL Order)",
         f" TARGET OBJECTS   : {', '.join(analysis_result.get('targets', []))} (Total: {len(analysis_result.get('targets', []))})",
-        f" KECEPATAN CARI   : {analysis_result.get('elapsed_ms', 0)} ms (0 query ke AS/400)",
+        f" SEARCH SPEED     : {analysis_result.get('elapsed_ms', 0)} ms (0 AS/400 queries)",
         "=" * 140,
     ]
 
@@ -3030,7 +3030,7 @@ def build_rel_report_txt(analysis_result, library_list):
     lf_details = analysis_result.get("lf_details") or []
     if lf_details:
         lines.append(f"\n{'=' * 140}")
-        lines.append(f" [LF RELASI] DAFTAR LOGICAL FILE TERKAIT ({len(lf_details)} LF)")
+        lines.append(f" [LF RELATIONS] RELATED LOGICAL FILES ({len(lf_details)} LF)")
         lines.append("=" * 140)
         lines.append(f" {'No':<4} | {'PF':<18} | {'LF':<18} | {'Unique':<6} | {'Key Fields':<36} | {'Select/Omit':<24} | {'Description'}")
         lines.append("-" * 140)
@@ -3059,8 +3059,8 @@ def build_rel_xlsx_bytes(table_rows, var_debug_rows, lf_details=None):
         "Target Analyzed", "Source Location", "Detection Method",
         "Variable Name", "Resolved Object", "Resolution Status", "Evidence Line"
     ]
-    r_main = table_rows if table_rows else [["(Tidak ada relasi)", "", "", "", "", "", "", "", "", ""]]
-    r_var = var_debug_rows if var_debug_rows else [["(Tidak ada *VARIABLE)", "", "", "", "", "", ""]]
+    r_main = table_rows if table_rows else [["(No relations)", "", "", "", "", "", "", "", "", ""]]
+    r_var = var_debug_rows if var_debug_rows else [["(No *VARIABLE)", "", "", "", "", "", ""]]
 
     sheets = [
         ("Full Impact Analysis", headers_main, r_main),
@@ -3105,7 +3105,7 @@ def build_rel_xlsx_bytes(table_rows, var_debug_rows, lf_details=None):
             ]
             for lf in lf_details
         ]
-        sheets.append(("LF Relasi", headers_lf, r_lf))
+        sheets.append(("LF Relations", headers_lf, r_lf))
     styles_xml = (
         '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
@@ -3487,7 +3487,7 @@ def build_multilevel_impact_tree(library_list, raw_targets, max_depth=3, directi
                     lf_lb = lf.get("lib") or eff_lib
                     lf_nm = lf.get("file") or ""
                     if lf_nm:
-                        children_specs.append((lf_lb, lf_nm, "*FILE", "Turunan LF (DBR)", lf.get("desc") or ""))
+                        children_specs.append((lf_lb, lf_nm, "*FILE", "Derived LF (DBR)", lf.get("desc") or ""))
             else:
                 for c in (cur_item.get("callees") or []):
                     cnm = c.get("obj_name", "")

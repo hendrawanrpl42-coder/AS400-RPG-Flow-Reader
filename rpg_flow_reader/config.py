@@ -546,7 +546,7 @@ def show_launcher_dialog(cfg, base_dir):
     ent_port.grid(row=1, column=1, sticky="w", pady=6, padx=(10, 0), ipady=3)
 
     # Idle Timeout
-    tk.Label(card, text="Auto-Logout Idle (menit):", font=("Segoe UI", 9, "bold"), bg=bg_card, fg=fg_main).grid(row=2, column=0, sticky="w", pady=6)
+    tk.Label(card, text="Idle Auto-Logout (minutes):", font=("Segoe UI", 9, "bold"), bg=bg_card, fg=fg_main).grid(row=2, column=0, sticky="w", pady=6)
     idle_var = tk.StringVar(value=str(cfg["idle_timeout"]))
     ent_idle = tk.Entry(card, textvariable=idle_var, width=14, font=("Consolas", 10), bg="#0c1118", fg=fg_main, insertbackground=fg_main, relief="flat")
     ent_idle.grid(row=2, column=1, sticky="w", pady=6, padx=(10, 0), ipady=3)

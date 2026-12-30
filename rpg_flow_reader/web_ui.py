@@ -71,11 +71,11 @@ def render_web_ui_html(
         if (offline and payload) else APP_SHORT_TITLE
     )
     if offline:
-        footer_status = "Offline Snapshot · Tanpa Koneksi AS/400"
+        footer_status = "Offline Snapshot · No AS/400 Connection"
     else:
         idle_min = max(1, int(config.SESSION_IDLE_TIMEOUT // 60))
         role_lbl = "Server Host (127.0.0.1)" if is_local else f"LAN Client ({client_ip})"
-        footer_status = f"100% Read-Only · Pure-RAM · Sesi Terisolasi · {role_lbl} · Auto-Logout Idle {idle_min}m"
+        footer_status = f"100% Read-Only · Pure-RAM · Isolated Session · {role_lbl} · Auto-Logout Idle {idle_min}m"
 
     replacements = {
         "__PAGE_TITLE__": html_lib.escape(title, quote=True),

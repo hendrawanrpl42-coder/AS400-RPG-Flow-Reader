@@ -152,13 +152,13 @@ class RPGDeadCodeAnalyzer:
             self.records.append(rec)
 
             if not raw.strip():
-                rec["delete_reason"] = "BARIS KOSONG"
+                rec["delete_reason"] = "BLANK LINE"
                 continue
 
             cleaned, in_block_comment, _ = _strip_block_comments_inline(raw, in_block_comment)
             code_strip = cleaned.strip()
             if not code_strip:
-                rec["delete_reason"] = "KOMENTAR / REMARK"
+                rec["delete_reason"] = "COMMENT / REMARK"
                 continue
 
             has_cont_next = False
@@ -705,7 +705,7 @@ class RPGDeadCodeAnalyzer:
             self.outline_srs.append({
                 "name": snm, "label": snm, "owner_proc": "",
                 "idx": sinfo["start"], "seq": self.records[sinfo["start"]]["seq"],
-                "status": "aktif" if is_alive else "mati", "alive": is_alive,
+                "status": "active" if is_alive else "dead", "alive": is_alive,
                 "callers": [c for c in self.sr_callers.get(("", snm), []) if c["idx"] not in dead_idxs],
             })
         self.outline_procs = []
@@ -932,7 +932,7 @@ class RPGDeadCodeAnalyzer:
             up_all = st_all.upper()
 
             if not st_all:
-                rec["delete_reason"] = "BARIS KOSONG"
+                rec["delete_reason"] = "BLANK LINE"
                 self.records.append(rec)
                 continue
 
@@ -953,7 +953,7 @@ class RPGDeadCodeAnalyzer:
             if in_block_comment:
                 cleaned_bc, in_block_comment, _ = _strip_block_comments_inline(raw, True)
                 if not cleaned_bc.strip():
-                    rec["delete_reason"] = "KOMENTAR / REMARK"
+                    rec["delete_reason"] = "COMMENT / REMARK"
                     self.records.append(rec)
                     continue
                 raw_eff = cleaned_bc
@@ -963,7 +963,7 @@ class RPGDeadCodeAnalyzer:
             cur_free = is_fully_free or in_free_block
 
             if not cur_free and _is_fixed_comment(raw_eff):
-                rec["delete_reason"] = "KOMENTAR / REMARK"
+                rec["delete_reason"] = "COMMENT / REMARK"
                 self.records.append(rec)
                 continue
 
@@ -1020,12 +1020,12 @@ class RPGDeadCodeAnalyzer:
                     continue
 
                 if after6_chk.startswith(("//", "--")):
-                    rec["delete_reason"] = "KOMENTAR / REMARK"
+                    rec["delete_reason"] = "COMMENT / REMARK"
                     self.records.append(rec)
                     continue
 
                 if ch6_chk == " " and after6_chk.startswith("**"):
-                    rec["delete_reason"] = "KOMENTAR / REMARK"
+                    rec["delete_reason"] = "COMMENT / REMARK"
                     self.records.append(rec)
                     continue
 
@@ -1033,7 +1033,7 @@ class RPGDeadCodeAnalyzer:
                     cleaned_bc, bc_open, _ = _strip_block_comments_inline(raw_eff, False, stop_at_line_comment=True)
                     in_block_comment = bool(bc_open and last_bc_close_idx > idx)
                     if not cleaned_bc.strip() or (len(cleaned_bc) > 5 and not cleaned_bc[5:].strip()):
-                        rec["delete_reason"] = "KOMENTAR / REMARK"
+                        rec["delete_reason"] = "COMMENT / REMARK"
                         self.records.append(rec)
                         continue
                     raw_eff = cleaned_bc
@@ -1043,7 +1043,7 @@ class RPGDeadCodeAnalyzer:
                 # Karakter '/*' di dalam komentar '//' (cth: '// path /ifs/*') TIDAK BOLEH memicu block comment!
                 code_no_lc_first, _ = _split_inline_comment(raw_eff)
                 if not code_no_lc_first.strip():
-                    rec["delete_reason"] = "KOMENTAR / REMARK"
+                    rec["delete_reason"] = "COMMENT / REMARK"
                     self.records.append(rec)
                     continue
                 if "/*" in code_no_lc_first:
@@ -1055,11 +1055,11 @@ class RPGDeadCodeAnalyzer:
                     code_no_lc = code_no_lc_first
                 st_code = code_no_lc.strip()
                 if not st_code:
-                    rec["delete_reason"] = "KOMENTAR / REMARK"
+                    rec["delete_reason"] = "COMMENT / REMARK"
                     self.records.append(rec)
                     continue
                 if st_code.startswith("**") and not in_free_stmt_cont and not st_code.endswith(";"):
-                    rec["delete_reason"] = "KOMENTAR / REMARK"
+                    rec["delete_reason"] = "COMMENT / REMARK"
                     self.records.append(rec)
                     continue
                 raw_eff = code_no_lc
@@ -1243,7 +1243,7 @@ class RPGDeadCodeAnalyzer:
             rec["free_code_up"] = code_up
 
             if not code_up:
-                rec["delete_reason"] = "KOMENTAR / REMARK"
+                rec["delete_reason"] = "COMMENT / REMARK"
                 self.records.append(rec)
                 continue
 
@@ -1701,9 +1701,9 @@ class RPGDeadCodeAnalyzer:
         for (owner_p, sr_nm), sr_info in srs.items():
             is_alive = ("SR", owner_p, sr_nm) in reachable
             label = f"{owner_p}.{sr_nm}" if owner_p else sr_nm
-            tag = "aktif"
+            tag = "active"
             if not is_alive:
-                tag = "mati"
+                tag = "dead"
                 reason = f"UNUSED SUBROUTINE: {label}"
                 for j in range(sr_info["start"], sr_info["end"] + 1):
                     dead_line_indices.add(j)
@@ -1727,9 +1727,9 @@ class RPGDeadCodeAnalyzer:
         self.outline_procs = []
         for p_nm, p_info in procs.items():
             is_alive = ("PROC", p_nm) in reachable
-            tag = "aktif"
+            tag = "active"
             if not is_alive:
-                tag = "mati"
+                tag = "dead"
                 reason = f"UNUSED PROCEDURE: {p_nm}"
                 for j in range(p_info["start"], p_info["end"] + 1):
                     dead_line_indices.add(j)
@@ -3635,7 +3635,7 @@ class RPGDeadCodeAnalyzer:
                 "idx": sr["idx"],
                 "seq": sr["seq"],
                 "block_id": sr.get("block_id") or "",
-                "status": sr.get("status") or "aktif",
+                "status": sr.get("status") or "active",
                 "call_count": ccnt,
                 "is_util": (ccnt >= UTIL_CALL_THRESHOLD) and (snm not in SYSTEM_PROTECTED_SR) and (snm not in infsr_names),
             }
@@ -3657,7 +3657,7 @@ class RPGDeadCodeAnalyzer:
                 "idx": pr["idx"],
                 "seq": pr["seq"],
                 "block_id": pr.get("block_id") or "",
-                "status": pr.get("status") or "aktif",
+                "status": pr.get("status") or "active",
                 "call_count": ccnt,
                 "is_util": (ccnt >= UTIL_CALL_THRESHOLD) and (pnm != main_proc_name),
             }

@@ -1026,9 +1026,9 @@ class TestRPGFlowWebV8(unittest.TestCase):
             'data-rel-sync="delta"',
             'data-rel-sync="full"',
             "relasi_cache.db",
-            "Cek Validasi vs AS/400",
-            "Sync Delta (Upsert Aman)",
-            "Re-Sync Penuh &amp; Prune",
+            "Validate vs AS/400",
+            "Delta Sync (Safe Upsert)",
+            "Full Re-Sync &amp; Prune",
         ):
             self.assertIn(needle, html)
 
@@ -1231,12 +1231,12 @@ class TestRPGFlowWebV8(unittest.TestCase):
     def test_41_v86_frontend_impact_tree_table_and_trace_var_controls(self):
         html = render_web_ui_html(offline=False, session_token="TOK86")
         for needle in (
-            "Tabel Detail Impact Tree",
+            "Impact Tree Detail Table",
             "data-itree-switch-dir",
             "sel-itree-dir",
             "sel-itree-depth",
             "Re-Trace *VARIABLE",
-            "Trace *VARIABLE Sekarang",
+            "Trace *VARIABLE Now",
             "relState.treeLoading",
         ):
             self.assertIn(needle, html)
@@ -1249,7 +1249,7 @@ class TestRPGFlowWebV8(unittest.TestCase):
 
     def test_43_v87_full_free_slash2_comment_with_slash_star_never_eats_code(self):
         # Reproduksi persis temuan user: **free + komentar '// ... /*' (mis. path IFS '/ifs/out/*')
-        # SEBELUMNYA memicu in_block_comment=True dan membuang seluruh dcl-ds/dcl-c di bawahnya sebagai KOMENTAR / REMARK!
+        # SEBELUMNYA memicu in_block_comment=True dan membuang seluruh dcl-ds/dcl-c di bawahnya sebagai COMMENT / REMARK!
         src_l = [
             ("0001.00", "**free"),
             ("0002.00", "// IFS utility — output path: /home/cbs/out/*"),
@@ -1274,8 +1274,8 @@ class TestRPGFlowWebV8(unittest.TestCase):
         an.run()
         self.assertEqual(an.dialect, "FULL FREE-FORMAT (**FREE)")
         by_seq = {r["seq"]: r for r in an.records}
-        self.assertEqual(by_seq["0002.00"]["delete_reason"], "KOMENTAR / REMARK")
-        self.assertEqual(by_seq["0003.00"]["delete_reason"], "KOMENTAR / REMARK")
+        self.assertEqual(by_seq["0002.00"]["delete_reason"], "COMMENT / REMARK")
+        self.assertEqual(by_seq["0003.00"]["delete_reason"], "COMMENT / REMARK")
         for alive_seq in ("0798.00", "0799.00", "0801.00", "0802.00", "0803.00", "0804.00", "0806.00", "0807.00", "0809.00", "0810.00", "0811.00", "0812.00"):
             self.assertEqual(by_seq[alive_seq]["delete_reason"], "", f"Seq {alive_seq} salah ditandai hapus: {by_seq[alive_seq]['delete_reason']}")
 
@@ -1334,7 +1334,7 @@ class TestRPGFlowWebV8(unittest.TestCase):
         an = RPGDeadCodeAnalyzer(src_l)
         an.run()
         by_seq = {r["seq"]: r for r in an.records}
-        self.assertEqual(by_seq["0002.00"]["delete_reason"], "KOMENTAR / REMARK")
+        self.assertEqual(by_seq["0002.00"]["delete_reason"], "COMMENT / REMARK")
         self.assertEqual(by_seq["0003.00"]["delete_reason"], "")
         self.assertEqual(by_seq["0004.00"]["delete_reason"], "")
         self.assertEqual(by_seq["0005.00"]["delete_reason"], "")
@@ -1462,7 +1462,7 @@ class TestRPGFlowWebV8(unittest.TestCase):
         an = RPGDeadCodeAnalyzer(src_l, src_label="LIB/T51")
         an.run()
         by_seq = {r["seq"]: r for r in an.records}
-        self.assertEqual(by_seq["0001.00"]["delete_reason"], "KOMENTAR / REMARK")
+        self.assertEqual(by_seq["0001.00"]["delete_reason"], "COMMENT / REMARK")
         self.assertNotEqual(by_seq["0005.00"]["delete_reason"], "")
         self.assertEqual(by_seq["0008.00"]["delete_reason"], "")
         self.assertEqual(by_seq["0009.00"]["delete_reason"], "")
@@ -1923,7 +1923,7 @@ class TestRPGFlowWebV8(unittest.TestCase):
         an = RPGDeadCodeAnalyzer(src_l, src_label="HENDRALIB/YWMIC01R")
         an.run()
         by_seq = {r["seq"]: r for r in an.records}
-        self.assertEqual(by_seq["0001.00"]["delete_reason"], "KOMENTAR / REMARK")
+        self.assertEqual(by_seq["0001.00"]["delete_reason"], "COMMENT / REMARK")
         self.assertEqual(by_seq["0007.00"]["delete_reason"], "")
         self.assertEqual(by_seq["0011.00"]["delete_reason"], "")
         call_pgms = {c["program"] for c in an.impact_calls}
@@ -2193,14 +2193,14 @@ class TestRPGFlowWebV8(unittest.TestCase):
         x_bytes = build_rel_xlsx_bytes([["GFPF", "PGMLIB", "MYPGM", "", "KFILPRD", "GFPF", "", "*FILE", "Input", "Caller"]], [], lf_details=lf_details)
         with zipfile.ZipFile(io.BytesIO(x_bytes), "r") as zf:
             wb = zf.read("xl/workbook.xml").decode("utf-8")
-            self.assertIn("LF Relasi", wb)
+            self.assertIn("LF Relations", wb)
             s3 = zf.read("xl/worksheets/sheet3.xml").decode("utf-8")
             self.assertIn("GFLF1", s3)
             self.assertIn("GFCPNC", s3)
             self.assertIn("GFDEL", s3)
 
         txt = build_rel_report_txt({"targets": ["KFILPRD/GFPF"], "data": [], "lf_details": lf_details, "elapsed_ms": 1.2}, ["KFILPRD"])
-        self.assertIn("[LF RELASI]", txt)
+        self.assertIn("[LF RELATIONS]", txt)
         self.assertIn("KFILPRD/GFLF1", txt)
         self.assertIn("GFCPNC", txt)
 
@@ -2239,6 +2239,12 @@ class TestRPGFlowWebV8(unittest.TestCase):
         self.assertNotIn("__INLINE_CSS__", html)
         self.assertNotIn("__INLINE_JS__", html)
         self.assertEqual(config.APP_VERSION, "1.0")
+        scripts = "\n".join(re.findall(r'<script[^>]*>(.*?)</script>', html, re.S))
+        html_no_script = re.sub(r'<script[^>]*>.*?</script>', '', html, flags=re.S)
+        static_ids = set(re.findall(r'\bid=[\'"]([A-Za-z0-9_\-]+)[\'"]', html_no_script))
+        dyn_ids = set(re.findall(r'\bid=[\'"\\]+([A-Za-z0-9_\-]+)[\'"\\]+', scripts))
+        ref_ids = set(re.findall(r'getElementById\([\'"]([A-Za-z0-9_\-]+)[\'"]\)', scripts)) | set(re.findall(r'\$\([\'"]([A-Za-z0-9_\-]+)[\'"]\)', scripts))
+        self.assertEqual(sorted(ref_ids - (static_ids | dyn_ids)), [])
 
     def test_81_v10_main_startup_and_shutdown(self):
         import subprocess, sys

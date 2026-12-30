@@ -68,7 +68,7 @@
 
   function _inferStatusLevel(msg) {
     const low = String(msg || "").toLowerCase();
-    return (low.includes("gagal") || low.includes("error") || low.includes("tidak ditemukan") || low.includes("kadaluarsa") || low.includes("terputus") || low.includes("tidak valid") || low.includes("masukkan"))
+    return (low.includes("failed") || low.includes("error") || low.includes("not found") || low.includes("expired") || low.includes("lost") || low.includes("disconnect") || low.includes("gagal") || low.includes("tidak ditemukan") || low.includes("kadaluarsa") || low.includes("terputus") || low.includes("tidak valid") || low.includes("masukkan"))
       ? "error"
       : "ok";
   }
@@ -127,7 +127,7 @@
     try {
       if (navigator.clipboard && window.isSecureContext) {
         await navigator.clipboard.writeText(text);
-        showToast(okMsg || "Disalin ke clipboard.");
+        showToast(okMsg || "Copied to clipboard.");
         return;
       }
     } catch (_) {}
@@ -141,9 +141,9 @@
       ta.select();
       const ok = document.execCommand("copy");
       ta.remove();
-      showToast(ok ? (okMsg || "Disalin ke clipboard.") : "Gagal menyalin ke clipboard.");
+      showToast(ok ? (okMsg || "Copied to clipboard.") : "Failed to copy to clipboard.");
     } catch (_) {
-      showToast("Gagal menyalin ke clipboard.");
+      showToast("Failed to copy to clipboard.");
     }
   }
 
@@ -171,13 +171,13 @@
       res = await fetch(path, Object.assign({}, fetchOpts, { headers, cache: "no-store" }));
     } catch (netErr) {
       if (netErr && netErr.name === "AbortError") {
-        return { ok: false, status: 0, aborted: true, data: { ok: false, error: "Request dibatalkan." } };
+        return { ok: false, status: 0, aborted: true, data: { ok: false, error: "Request canceled." } };
       }
       return {
         ok: false,
         status: 0,
         networkError: true,
-        data: { ok: false, error: `Koneksi ke server lokal terputus: ${netErr && netErr.message ? netErr.message : netErr}` },
+        data: { ok: false, error: `Connection to local server lost: ${netErr && netErr.message ? netErr.message : netErr}` },
       };
     } finally {
       if (ctrl && activeAbortCtrls.get(abortKey) === ctrl) {
@@ -191,7 +191,7 @@
         const data = await res.json();
         if (!res.ok && !skipAuthHandle && data) {
           if (res.status === 403 && data.session_expired && typeof handleSessionExpired === "function") {
-            handleSessionExpired(data.error || "Sesi kadaluarsa (idle timeout). Silakan muat ulang halaman (F5).");
+            handleSessionExpired(data.error || "Session expired (idle timeout). Please reload the page (F5).");
           } else if (data.connection_lost && typeof updateConnUI === "function") {
             state.progMemCache.clear();
             state.activeCacheKey = "";
@@ -202,7 +202,7 @@
         }
         return { ok: res.ok, status: res.status, data };
       } catch (_) {
-        return { ok: false, status: res.status, data: { ok: false, error: "Respons JSON dari server tidak valid." } };
+        return { ok: false, status: res.status, data: { ok: false, error: "Invalid JSON response from server." } };
       }
     }
     if (!res.ok) {
@@ -261,7 +261,7 @@
       if (m[1]) {
         const innerLit = rawTok.slice(1, -1).trim().toUpperCase();
         if (!OFFLINE_MODE && extCalls.has(innerLit)) {
-          out += `<span class="code-drill" data-drill-pgm="${escHtml(innerLit)}" title="Klik untuk Drill-Down ke program ${escHtml(innerLit)}">${escHtml(rawTok)}</span>`;
+          out += `<span class="code-drill" data-drill-pgm="${escHtml(innerLit)}" title="Click to Drill-Down into program ${escHtml(innerLit)}">${escHtml(rawTok)}</span>`;
         } else {
           out += `<span class="tok-str">${escHtml(rawTok)}</span>`;
         }
@@ -269,7 +269,7 @@
         out += `<span class="tok-bif">${escHtml(rawTok)}</span>`;
       } else if (m[3]) {
         if (srCalls.has(up) && state.srMap.has(up)) {
-          out += `<span class="code-jump" data-jump-kind="SR" data-jump-target="${escHtml(up)}" title="Klik untuk lompat ke ${escHtml(up)}">${escHtml(rawTok)}</span>`;
+          out += `<span class="code-jump" data-jump-kind="SR" data-jump-target="${escHtml(up)}" title="Click to jump to ${escHtml(up)}">${escHtml(rawTok)}</span>`;
         } else {
           out += `<span class="tok-ind">${escHtml(rawTok)}</span>`;
         }
@@ -277,7 +277,7 @@
         const afterSlash = rawTok.slice(1).toUpperCase();
         if (!OFFLINE_MODE && extCalls.has(afterSlash)) {
           const realPgm = (extMap[afterSlash] || afterSlash).toUpperCase();
-          out += `/<span class="code-drill" data-drill-pgm="${escHtml(realPgm)}" title="Klik untuk Drill-Down CALL ke program ${escHtml(realPgm)}">${escHtml(rawTok.slice(1))}</span>`;
+          out += `/<span class="code-drill" data-drill-pgm="${escHtml(realPgm)}" title="Click to Drill-Down CALL into program ${escHtml(realPgm)}">${escHtml(rawTok.slice(1))}</span>`;
         } else {
           out += `<span class="tok-dir">${escHtml(rawTok)}</span>`;
         }
@@ -290,7 +290,7 @@
           out += `<span class="code-jump" data-jump-kind="PROC" data-jump-target="${escHtml(up)}" title="Lompat ke Procedure ${escHtml(up)}">${escHtml(rawTok)}</span>`;
         } else if (!OFFLINE_MODE && extCalls.has(up)) {
           const realPgm = (extMap[up] || up).toUpperCase();
-          out += `<span class="code-drill" data-drill-pgm="${escHtml(realPgm)}" title="Klik untuk Drill-Down CALL ke program ${escHtml(realPgm)}">${escHtml(rawTok)}</span>`;
+          out += `<span class="code-drill" data-drill-pgm="${escHtml(realPgm)}" title="Click to Drill-Down CALL into program ${escHtml(realPgm)}">${escHtml(rawTok)}</span>`;
         } else if (isSql && KW_SQL.has(up)) {
           out += `<span class="tok-sql">${escHtml(rawTok)}</span>`;
         } else if (KW_CTRL.has(up)) {
@@ -336,7 +336,7 @@
       WRITE_ONLY_VAR: "WRITE-ONLY",
       WRITE_ONLY_IND: "IND WRITE-ONLY",
       FIELD_ONLY_FILE: "FIELD-ONLY PF",
-      UNVERIFIED_FILE: "CEK MANUAL",
+      UNVERIFIED_FILE: "MANUAL CHECK",
     };
     return map[kind] || "WARN";
   }
@@ -357,7 +357,7 @@
     const body = $("outline-body");
     const p = state.payload;
     if (!p) {
-      body.innerHTML = `<div style="color:var(--text-dim);font-size:12px;">Belum ada source yang dianalisis.</div>`;
+      body.innerHTML = `<div style="color:var(--text-dim);font-size:12px;">No source analyzed yet.</div>`;
       $("dialect-badge").textContent = "—";
       return;
     }
@@ -367,34 +367,34 @@
     let html = `
       <div class="stat-grid">
         <div class="stat-card"><div class="stat-num">${st.total}</div><div class="stat-lbl">Total</div></div>
-        <div class="stat-card"><div class="stat-num" style="color:var(--success)">${st.active}</div><div class="stat-lbl">Aktif</div></div>
-        <div class="stat-card"><div class="stat-num" style="color:var(--danger)">${st.deleted}</div><div class="stat-lbl">Dihapus</div></div>
+        <div class="stat-card"><div class="stat-num" style="color:var(--success)">${st.active}</div><div class="stat-lbl">Active</div></div>
+        <div class="stat-card"><div class="stat-num" style="color:var(--danger)">${st.deleted}</div><div class="stat-lbl">Removed</div></div>
       </div>
       <div class="stat-grid-2">
-        <div class="stat-card"><div class="stat-num" style="color:var(--warn)">${st.soft_unused_items || 0}</div><div class="stat-lbl">Unused Decl (Redup)</div></div>
+        <div class="stat-card"><div class="stat-num" style="color:var(--warn)">${st.soft_unused_items || 0}</div><div class="stat-lbl">Unused Decl (Dimmed)</div></div>
         <div class="stat-card"><div class="stat-num" style="color:var(--accent)">${st.warnings || 0}</div><div class="stat-lbl">Warnings</div></div>
       </div>
     `;
 
     const bdEntries = Object.entries(st.breakdown || {});
-    html += `<div class="nav-section"><div class="nav-sec-hdr"><span>Dihapus Otomatis</span><span>${st.deleted}</span></div>`;
+    html += `<div class="nav-section"><div class="nav-sec-hdr"><span>Auto-Removed</span><span>${st.deleted}</span></div>`;
     if (bdEntries.length) {
       html += `<ul class="nav-list">`;
       for (const [cat, cnt] of bdEntries) {
-        html += `<li class="nav-item" data-audit-cat="${escHtml(cat)}" title="Klik untuk melihat di tab Audit">
+        html += `<li class="nav-item" data-audit-cat="${escHtml(cat)}" title="Click to inspect in Audit tab">
           <span class="nav-name">${escHtml(cat)}</span>
           <span class="pill pill-mati">${cnt}</span>
         </li>`;
       }
       html += `</ul>`;
     } else {
-      html += `<div style="color:var(--text-dim);font-size:11.5px;padding:4px 8px;">Tidak ada baris mati.</div>`;
+      html += `<div style="color:var(--text-dim);font-size:11.5px;padding:4px 8px;">No dead-code lines.</div>`;
     }
     html += `</div>`;
 
     const softItems = p.outline.soft_unused || [];
-    const copySoftBtn = softItems.length ? `<button class="nav-mini-btn" data-copy-list="soft" title="Salin seluruh daftar Unused Decl ke clipboard">📋</button>` : "";
-    html += `<div class="nav-section"><div class="nav-sec-hdr"><span>Unused Decl (Redup)</span><span class="sec-hdr-actions">${copySoftBtn}<span>${softItems.length}</span></span></div>`;
+    const copySoftBtn = softItems.length ? `<button class="nav-mini-btn" data-copy-list="soft" title="Copy full Unused Declarations list ke clipboard">📋</button>` : "";
+    html += `<div class="nav-section"><div class="nav-sec-hdr"><span>Unused Decl (Dimmed)</span><span class="sec-hdr-actions">${copySoftBtn}<span>${softItems.length}</span></span></div>`;
     if (softItems.length) {
       html += `<ul class="nav-list">`;
       for (const it of softItems) {
@@ -405,13 +405,13 @@
       }
       html += `</ul>`;
     } else {
-      html += `<div style="color:var(--text-dim);font-size:11.5px;padding:4px 8px;">Semua deklarasi terpakai.</div>`;
+      html += `<div style="color:var(--text-dim);font-size:11.5px;padding:4px 8px;">All declarations are used.</div>`;
     }
     html += `</div>`;
 
     const warnItems = p.outline.warnings || [];
-    const copyWarnBtn = warnItems.length ? `<button class="nav-mini-btn" data-copy-list="warn" title="Salin seluruh daftar Warnings ke clipboard">📋</button>` : "";
-    html += `<div class="nav-section"><div class="nav-sec-hdr"><span>Warnings (Cek)</span><span class="sec-hdr-actions">${copyWarnBtn}<span>${warnItems.length}</span></span></div>`;
+    const copyWarnBtn = warnItems.length ? `<button class="nav-mini-btn" data-copy-list="warn" title="Copy full Warnings list to clipboard">📋</button>` : "";
+    html += `<div class="nav-section"><div class="nav-sec-hdr"><span>Warnings (Check)</span><span class="sec-hdr-actions">${copyWarnBtn}<span>${warnItems.length}</span></span></div>`;
     if (warnItems.length) {
       html += `<ul class="nav-list">`;
       for (const wt of warnItems) {
@@ -422,7 +422,7 @@
       }
       html += `</ul>`;
     } else {
-      html += `<div style="color:var(--text-dim);font-size:11.5px;padding:4px 8px;">Tidak ada warning.</div>`;
+      html += `<div style="color:var(--text-dim);font-size:11.5px;padding:4px 8px;">No warnings.</div>`;
     }
     html += `</div>`;
 
@@ -431,10 +431,10 @@
     if (srs.length) {
       html += `<ul class="nav-list">`;
       for (const sr of srs) {
-        const pillCls = !sr.alive ? "pill-mati" : (sr.status === "aktif" ? "pill-aktif" : "pill-sys");
+        const pillCls = !sr.alive ? "pill-mati" : (sr.status === "active" ? "pill-aktif" : "pill-sys");
         const callerCnt = (sr.callers || []).length;
         const focusBtn = (sr.alive && sr.block_id)
-          ? `<button class="nav-mini-btn" data-focus-bid="${escHtml(sr.block_id)}" title="Mode Fokus: tampilkan hanya ${escHtml(sr.label)}">◎</button>`
+          ? `<button class="nav-mini-btn" data-focus-bid="${escHtml(sr.block_id)}" title="Focus Mode: show only ${escHtml(sr.label)}">◎</button>`
           : "";
         html += `<li class="nav-item ${sr.alive ? "" : "dead"}" data-nav-idx="${sr.idx}" data-nav-alive="${sr.alive ? "1" : "0"}" data-nav-bid="${escHtml(sr.block_id || "")}" title="SEQ ${escHtml(sr.seq)} · Dipanggil ${callerCnt}x">
           <span class="nav-name">${escHtml(sr.label)}</span>
@@ -444,7 +444,7 @@
       }
       html += `</ul>`;
     } else {
-      html += `<div style="color:var(--text-dim);font-size:11.5px;padding:4px 8px;">Tidak ada subroutine.</div>`;
+      html += `<div style="color:var(--text-dim);font-size:11.5px;padding:4px 8px;">No subroutines.</div>`;
     }
     html += `</div>`;
 
@@ -453,9 +453,9 @@
     if (procs.length) {
       html += `<ul class="nav-list">`;
       for (const pr of procs) {
-        const pillCls = !pr.alive ? "pill-mati" : (pr.status === "aktif" ? "pill-aktif" : "pill-warn");
+        const pillCls = !pr.alive ? "pill-mati" : (pr.status === "active" ? "pill-aktif" : "pill-warn");
         const focusBtn = (pr.alive && pr.block_id)
-          ? `<button class="nav-mini-btn" data-focus-bid="${escHtml(pr.block_id)}" title="Mode Fokus: tampilkan hanya ${escHtml(pr.name)}">◎</button>`
+          ? `<button class="nav-mini-btn" data-focus-bid="${escHtml(pr.block_id)}" title="Focus Mode: show only ${escHtml(pr.name)}">◎</button>`
           : "";
         html += `<li class="nav-item ${pr.alive ? "" : "dead"}" data-nav-idx="${pr.idx}" data-nav-alive="${pr.alive ? "1" : "0"}" data-nav-bid="${escHtml(pr.block_id || "")}">
           <span class="nav-name">${escHtml(pr.name)}</span>
@@ -465,7 +465,7 @@
       }
       html += `</ul>`;
     } else {
-      html += `<div style="color:var(--text-dim);font-size:11.5px;padding:4px 8px;">Tidak ada procedure.</div>`;
+      html += `<div style="color:var(--text-dim);font-size:11.5px;padding:4px 8px;">No procedures.</div>`;
     }
     html += `</div>`;
 
@@ -485,8 +485,8 @@
     const showSp = state.tab === "clean" && p.meta.has_fixed_rows;
     wrap.classList.toggle("hide-sp", !showSp);
     $("code-hdr-title").textContent = state.tab === "clean"
-      ? `ALUR & KODE AKTIF (${p.stats.active} baris · Max Nesting ${p.meta.max_depth} · ${p.stats.soft_unused_items || 0} Unused · ${p.stats.warnings || 0} Warn)`
-      : `SOURCE MENTAH BERTANDA / AUDIT (${p.stats.total} baris · ${p.stats.deleted} dihapus · ${p.stats.soft_unused_items || 0} unused decl)`;
+      ? `ACTIVE FLOW & CODE (${p.stats.active} lines · Max Nesting ${p.meta.max_depth} · ${p.stats.soft_unused_items || 0} Unused · ${p.stats.warnings || 0} Warn)`
+      : `MARKED RAW SOURCE / AUDIT (${p.stats.total} lines · ${p.stats.deleted} removed · ${p.stats.soft_unused_items || 0} unused decl)`;
 
     const chunks = [];
     if (state.tab === "clean") {
@@ -522,11 +522,11 @@
         let foldBadge = "";
         if (line.draw_type === "OPEN" && line.block_id) {
           const isCol = state.collapsedBlocks.has(line.block_id);
-          foldCell = `<span class="col-fold"><span class="fold-btn" data-fold-bid="${safeBid}" title="Lipat / Buka Blok">${isCol ? "▶" : "▼"}</span></span>`;
+          foldCell = `<span class="col-fold"><span class="fold-btn" data-fold-bid="${safeBid}" title="Collapse / Expand Block">${isCol ? "▶" : "▼"}</span></span>`;
           if (isCol) {
             const blk = p.blocks[line.block_id];
             const spanCnt = blk ? Math.max(0, blk.close_idx - blk.open_idx) : 0;
-            foldBadge = `<span class="fold-badge" data-fold-bid="${safeBid}">… [${spanCnt} baris terlipat]</span>`;
+            foldBadge = `<span class="fold-badge" data-fold-bid="${safeBid}">… [${spanCnt} lines collapsed]</span>`;
           }
         }
 
@@ -569,7 +569,7 @@
         if (line.delete_reason) {
           const tag = `DEL:${line.delete_reason}`;
           if (tag !== lastTag) {
-            chunks.push(`<div class="del-banner" data-banner-cat="${escHtml(line.delete_reason.split(':')[0].trim())}">>>> [HAPUS | ${escHtml(line.delete_reason)}]</div>`);
+            chunks.push(`<div class="del-banner" data-banner-cat="${escHtml(line.delete_reason.split(':')[0].trim())}">>>> [REMOVE | ${escHtml(line.delete_reason)}]</div>`);
             lastTag = tag;
           }
           chunks.push(
@@ -643,12 +643,12 @@
     if (isCol) {
       const spanCnt = Math.max(0, blk.close_idx - blk.open_idx);
       if (existingBadge) {
-        existingBadge.textContent = `… [${spanCnt} baris terlipat]`;
+        existingBadge.textContent = `… [${spanCnt} lines collapsed]`;
       } else {
         const sp = document.createElement("span");
         sp.className = "fold-badge";
         sp.dataset.foldBid = bid;
-        sp.textContent = `… [${spanCnt} baris terlipat]`;
+        sp.textContent = `… [${spanCnt} lines collapsed]`;
         codeTxt.appendChild(sp);
       }
     } else if (existingBadge) {
@@ -854,7 +854,7 @@
     if (state.tab !== "clean") switchTab("clean");
     state.focusBlockId = bid;
     const blk = p.blocks[bid];
-    $("focus-banner-text").textContent = `◎ Mode Fokus [${blk.kind}]: ${blk.label} (SEQ ${blk.open_seq} – ${blk.close_seq})`;
+    $("focus-banner-text").textContent = `◎ Focus Mode [${blk.kind}]: ${blk.label} (SEQ ${blk.open_seq} – ${blk.close_seq})`;
     $("focus-banner").classList.add("show");
     state.collapsedBlocks.delete(bid);
     applyVisibilityFilters();
@@ -975,8 +975,8 @@
     if (state.progHistory.length) {
       state.progHistory.forEach((h, hi) => {
         const inRam = !!getClientCachedProg(h.libs, h.obj || h.program);
-        const ramHint = inRam ? " · ⚡ Instan dari RAM Cache" : "";
-        parts.push(`<span class="bc-prog" data-prog-back="${hi}" title="Kembali ke ${escHtml(h.program)} baris SEQ ${escHtml(h.seq || '0000.00')}${ramHint}">${inRam ? "⚡↩" : "↩"} ${escHtml(h.program)}</span>`);
+        const ramHint = inRam ? " · ⚡ Instant from RAM Cache" : "";
+        parts.push(`<span class="bc-prog" data-prog-back="${hi}" title="Back to ${escHtml(h.program)} line SEQ ${escHtml(h.seq || '0000.00')}${ramHint}">${inRam ? "⚡↩" : "↩"} ${escHtml(h.program)}</span>`);
       });
       if (p && p.meta) {
         parts.push(`<span class="bc-prog-cur">${escHtml(p.meta.program)}</span>`);
@@ -991,10 +991,10 @@
       }
       chain.reverse();
       chain.forEach((blk) => {
-        parts.push(`<span class="bc-item" data-bc-bid="${blk.id}" title="Fokus blok ${escHtml(blk.kind)}">${escHtml(blk.label)}</span>`);
+        parts.push(`<span class="bc-item" data-bc-bid="${blk.id}" title="Focus ${escHtml(blk.kind)} block">${escHtml(blk.label)}</span>`);
       });
     } else if (!parts.length) {
-      trail.innerHTML = `<span style="color:var(--text-dim);">Mainline / Root · Klik ganda variabel untuk Where-Used · Klik nama CALL untuk Drill-Down</span>`;
+      trail.innerHTML = `<span style="color:var(--text-dim);">Mainline / Root · Double-click variable for Where-Used · Click CALL name to Drill-Down</span>`;
       return;
     }
     trail.innerHTML = parts.join(`<span class="bc-sep">›</span>`);
@@ -1049,7 +1049,7 @@
     const p = state.payload;
     if (!p || !bid || !p.blocks[bid]) {
       $("insp-id").textContent = "—";
-      body.innerHTML = `<div style="color:var(--text-dim);font-size:12px;">Klik baris blok untuk inspeksi kondisi, cabang, <strong>Dipanggil Oleh (Callers)</strong>, EXSR/Proc, dan EXEC SQL.<br><br>Atau klik tab <strong>Where-Used</strong> / klik ganda nama variabel di kode.</div>`;
+      body.innerHTML = `<div style="color:var(--text-dim);font-size:12px;">Click any block line to inspect its condition, branches, <strong>Callers</strong>, EXSR/Proc calls, and EXEC SQL.<br><br>Or switch to <strong>Where-Used</strong> / double-click any variable name in the code.</div>`;
       return;
     }
 
@@ -1058,18 +1058,18 @@
     const isCol = state.collapsedBlocks.has(bid);
     const activeLinesInBlock = p.lines.filter(l => !l.delete_reason && l.idx >= blk.open_idx && l.idx <= blk.close_idx).length;
     const focusBtnHtml = (blk.kind === "SR" || blk.kind === "PROC")
-      ? `<button class="btn btn-sm" id="btn-insp-focus">${state.focusBlockId === bid ? "✕ Keluar Fokus" : "◎ Fokus Blok"}</button>`
+      ? `<button class="btn btn-sm" id="btn-insp-focus">${state.focusBlockId === bid ? "✕ Exit Focus" : "◎ Focus Block"}</button>`
       : "";
 
     let html = `
       <div class="insp-card">
         <span class="insp-kind">${escHtml(blk.kind)} · Depth ${blk.depth}</span>
         <div class="insp-title">${escHtml(blk.label)}</div>
-        <div class="insp-range">SEQ ${escHtml(blk.open_seq)} – ${escHtml(blk.close_seq || blk.open_seq)} (${activeLinesInBlock} baris aktif)</div>
+        <div class="insp-range">SEQ ${escHtml(blk.open_seq)} – ${escHtml(blk.close_seq || blk.open_seq)} (${activeLinesInBlock} active lines)</div>
         <div class="insp-actions">
-          <button class="btn btn-sm" id="btn-insp-fold">${isCol ? "▶ Buka" : "▼ Lipat"}</button>
+          <button class="btn btn-sm" id="btn-insp-fold">${isCol ? "▶ Expand" : "▼ Collapse"}</button>
           ${focusBtnHtml}
-          <button class="btn btn-sm" id="btn-insp-copy">Salin</button>
+          <button class="btn btn-sm" id="btn-insp-copy">Copy</button>
         </div>
       </div>
     `;
@@ -1083,14 +1083,14 @@
       html += `<div class="nav-section"><div class="nav-sec-hdr"><span>Dipanggil Oleh (${escHtml(callerBlk.name || callerBlk.label)})</span><span>${callers.length}</span></div>`;
       if (callers.length) {
         for (const cl of callers) {
-          html += `<div class="tree-item" data-insp-idx="${cl.idx}" data-insp-bid="" data-push-hist="1" title="Klik untuk lompat ke pemanggil di SEQ ${escHtml(cl.seq)}">
+          html += `<div class="tree-item" data-insp-idx="${cl.idx}" data-insp-bid="" data-push-hist="1" title="Click to jump to caller di SEQ ${escHtml(cl.seq)}">
             <span class="tree-tag" style="color:var(--success)">${escHtml(cl.op)}</span>
             <span class="nav-name">${escHtml(cl.caller)}</span>
             <span style="margin-left:auto;color:var(--text-dim);font-size:10.5px;">${escHtml(cl.seq)}</span>
           </div>`;
         }
       } else {
-        html += `<div style="color:var(--text-dim);font-size:11.5px;padding:4px 6px;">Dipanggil otomatis oleh sistem / entry / copybook.</div>`;
+        html += `<div style="color:var(--text-dim);font-size:11.5px;padding:4px 6px;">Called automatically by system / entry / copybook.</div>`;
       }
       html += `</div>`;
     }
@@ -1105,7 +1105,7 @@
     }
     nodes.sort((a, b) => a.idx - b.idx);
 
-    html += `<div class="nav-section"><div class="nav-sec-hdr"><span>Isi &amp; Cabang Blok</span><span>${nodes.length}</span></div>`;
+    html += `<div class="nav-section"><div class="nav-sec-hdr"><span>Block Body &amp; Branches</span><span>${nodes.length}</span></div>`;
     if (nodes.length) {
       for (const nd of nodes) {
         html += `<div class="tree-item" data-insp-idx="${nd.idx}" data-insp-bid="${escHtml(nd.bid)}">
@@ -1114,7 +1114,7 @@
         </div>`;
       }
     } else {
-      html += `<div style="color:var(--text-dim);font-size:11.5px;padding:4px 6px;">Tidak ada sub-blok bersarang.</div>`;
+      html += `<div style="color:var(--text-dim);font-size:11.5px;padding:4px 6px;">No nested sub-blocks.</div>`;
     }
     html += `</div>`;
 
@@ -1143,7 +1143,7 @@
         </div>`;
       }
     } else {
-      html += `<div style="color:var(--text-dim);font-size:11.5px;padding:4px 6px;">Tidak ada EXSR, Proc call, atau EXEC SQL.</div>`;
+      html += `<div style="color:var(--text-dim);font-size:11.5px;padding:4px 6px;">No EXSR, Proc call, or EXEC SQL.</div>`;
     }
     html += `</div>`;
 
@@ -1160,7 +1160,7 @@
           .filter(l => !l.delete_reason && l.idx >= blk.open_idx && l.idx <= blk.close_idx)
           .map(l => `${l.seq}|${l.raw}`)
           .join("\n");
-        await copyTextSafe(txt, `Blok ${blk.label} disalin (${activeLinesInBlock} baris).`);
+        await copyTextSafe(txt, `Block ${blk.label} copied (${activeLinesInBlock} lines).`);
       };
     }
   }
@@ -1180,13 +1180,13 @@
 
     let html = `
       <form id="wu-form" class="wu-search-row">
-        <input id="inp-wu" type="text" value="${escHtml(target)}" placeholder="Nama variabel / *INxx…" autocomplete="off" />
-        <button type="submit" class="btn btn-sm btn-primary">Cek</button>
+        <input id="inp-wu" type="text" value="${escHtml(target)}" placeholder="Variable name / *INxx…" autocomplete="off" />
+        <button type="submit" class="btn btn-sm btn-primary">Check</button>
       </form>
     `;
 
     if (!p) {
-      html += `<div style="color:var(--text-dim);font-size:12px;">Analisis source terlebih dahulu.</div>`;
+      html += `<div style="color:var(--text-dim);font-size:12px;">Analyze a source program first.</div>`;
       body.innerHTML = html;
       return;
     }
@@ -1210,7 +1210,7 @@
 
     html += `
       <div class="stat-grid-2">
-        <div class="stat-card"><div class="stat-num" style="color:var(--warn)">${writes.length}</div><div class="stat-lbl">WRITE (Ubah)</div></div>
+        <div class="stat-card"><div class="stat-num" style="color:var(--warn)">${writes.length}</div><div class="stat-lbl">WRITE (Modify)</div></div>
         <div class="stat-card"><div class="stat-num" style="color:var(--success)">${reads.length}</div><div class="stat-lbl">READ (Baca)</div></div>
       </div>
     `;
@@ -1225,7 +1225,7 @@
         </div>`;
       }
     } else {
-      html += `<div style="color:var(--text-dim);font-size:11.5px;padding:4px 6px;">Tidak ada operasi WRITE terdeteksi.</div>`;
+      html += `<div style="color:var(--text-dim);font-size:11.5px;padding:4px 6px;">No WRITE operations detected.</div>`;
     }
     html += `</div>`;
 
@@ -1239,7 +1239,7 @@
         </div>`;
       }
     } else {
-      html += `<div style="color:var(--text-dim);font-size:11.5px;padding:4px 6px;">Tidak ada operasi READ terdeteksi.</div>`;
+      html += `<div style="color:var(--text-dim);font-size:11.5px;padding:4px 6px;">No READ operations detected.</div>`;
     }
     html += `</div>`;
 
@@ -1266,10 +1266,10 @@
     const body = $("impact-body");
     if (state.impactTab === "crud") {
       if (!crud.length) {
-        body.innerHTML = `<div style="color:var(--text-dim);padding:12px;">Tidak ada operasi RPG I/O maupun EXEC SQL terdeteksi.</div>`;
+        body.innerHTML = `<div style="color:var(--text-dim);padding:12px;">No RPG I/O or EXEC SQL operations detected.</div>`;
         return;
       }
-      let html = `<table class="crud-table"><thead><tr><th>File / Tabel</th><th>Sumber</th><th>Operasi CRUD</th><th>Lokasi (Klik SEQ)</th></tr></thead><tbody>`;
+      let html = `<table class="crud-table"><thead><tr><th>File / Table</th><th>Source</th><th>CRUD Operations</th><th>Locations (Click SEQ)</th></tr></thead><tbody>`;
       for (const row of crud) {
         const fmtNote = row.formats && row.formats.length ? `<div style="font-size:10.5px;color:var(--text-dim);">Fmt: ${escHtml(row.formats.join(", "))}</div>` : "";
         const opsHtml = (row.ops || []).map(op => `<span class="crud-pill cp-${escHtml(String(op || "").replace(/[^A-Za-z0-9_-]/g, ""))}">${escHtml(op)}</span>`).join("");
@@ -1287,21 +1287,21 @@
       body.innerHTML = html;
     } else if (state.impactTab === "calls") {
       if (!calls.length) {
-        body.innerHTML = `<div style="color:var(--text-dim);padding:12px;">Tidak ada panggilan CALL / CALLB / CALLP EXTPGM terdeteksi.</div>`;
+        body.innerHTML = `<div style="color:var(--text-dim);padding:12px;">No CALL / CALLB / CALLP EXTPGM calls detected.</div>`;
         return;
       }
-      let html = `<table class="crud-table"><thead><tr><th>Program Eksternal</th><th>Jumlah</th><th>Lokasi Panggilan (Klik SEQ)</th></tr></thead><tbody>`;
+      let html = `<table class="crud-table"><thead><tr><th>External Program</th><th>Count</th><th>Call Locations (Click SEQ)</th></tr></thead><tbody>`;
       for (const c of calls) {
         const isVar = !!(c.is_var || c.program === "*VARIABLE");
         const varBadge = isVar
-          ? ` <span class="pill pill-warn" title="Panggilan program dinamis melalui variabel">via var: ${escHtml(c.var_name || "*VAR")}</span>` +
-            ((c.var_hints && c.var_hints.length) ? `<div style="font-size:10.5px;color:var(--accent);margin-top:2px;">Diisi: ${escHtml(c.var_hints.join(" · "))}</div>` : `<div style="font-size:10.5px;color:var(--text-dim);margin-top:2px;">Lacak nilai variabel di Relasi Objek → tab ⚡ Trace *VARIABLE</div>`)
+          ? ` <span class="pill pill-warn" title="Dynamic program call via variable">via var: ${escHtml(c.var_name || "*VAR")}</span>` +
+            ((c.var_hints && c.var_hints.length) ? `<div style="font-size:10.5px;color:var(--accent);margin-top:2px;">Assigned: ${escHtml(c.var_hints.join(" · "))}</div>` : `<div style="font-size:10.5px;color:var(--text-dim);margin-top:2px;">Lacak nilai variabel di Relasi Objek → tab ⚡ Trace *VARIABLE</div>`)
           : "";
         const libNote = (!isVar && c.lib) ? `<div style="font-size:10.5px;color:var(--text-dim);">Lib: ${escHtml(c.lib)}</div>` : "";
         const refsHtml = (c.refs || []).slice(0, 15).map(rf =>
           rf.idx >= 0
             ? `<span class="ref-chip" data-impact-idx="${rf.idx}" title="${escHtml(rf.op)} di ${escHtml(rf.routine)}">${escHtml(rf.seq)} · ${escHtml(rf.routine)}</span>`
-            : `<span class="ref-chip" style="cursor:default;opacity:0.8;" title="Terdeteksi dari DSPPGMREF">${escHtml(rf.seq)} · ${escHtml(rf.routine)}</span>`
+            : `<span class="ref-chip" style="cursor:default;opacity:0.8;" title="Detected from DSPPGMREF">${escHtml(rf.seq)} · ${escHtml(rf.routine)}</span>`
         ).join("");
         const drillBtn = (!OFFLINE_MODE && !isVar)
           ? ` <button type="button" class="nav-mini-btn" data-impact-drill="${escHtml(c.lib && c.lib !== "*LIBL" ? c.lib + "/" + c.program : c.program)}" data-impact-from="${(c.refs && c.refs[0] && c.refs[0].idx >= 0) ? c.refs[0].idx : -1}" title="Drill-Down: buka source ${escHtml(c.program)}">📖 Drill</button>`
@@ -1316,10 +1316,10 @@
       body.innerHTML = html;
     } else {
       if (!objCnt) {
-        body.innerHTML = `<div style="color:var(--text-dim);padding:12px;">Tidak ada referensi *DTAARA atau *SRVPGM non-sistem terdeteksi.</div>`;
+        body.innerHTML = `<div style="color:var(--text-dim);padding:12px;">No non-system *DTAARA or *SRVPGM references detected.</div>`;
         return;
       }
-      let html = `<table class="crud-table"><thead><tr><th>Tipe</th><th>Nama Objek</th><th>Library</th><th>Sumber Deteksi</th></tr></thead><tbody>`;
+      let html = `<table class="crud-table"><thead><tr><th>Type</th><th>Object Name</th><th>Library</th><th>Detection Source</th></tr></thead><tbody>`;
       for (const d of dtaaras) {
         html += `<tr>
           <td><span class="crud-pill cp-UPDATE">*DTAARA</span></td>
@@ -1353,7 +1353,7 @@
     if (mode === "process") {
       const pf = payload.process_flow || {};
       const routines = pf.routines || {};
-      const lines = [`%% Alur Proses — ${meta.program || ""}`, "flowchart TD", `    P_START(["START: ${cleanLbl(meta.program)}"])`];
+      const lines = [`%% Process Flow — ${meta.program || ""}`, "flowchart TD", `    P_START(["START: ${cleanLbl(meta.program)}"])`];
       let prev = "P_START";
       const mainKey = pf.main_key || "MAINLINE";
       const mainRt = routines[mainKey];
@@ -1404,7 +1404,7 @@
       return lines.join("\n") + "\n";
     }
     const blk = blockId ? blocks[blockId] : null;
-    const lines = [`%% Flowchart — ${blk ? blk.label : "MAINLINE"}`, "flowchart TD", `    F_START(["MULAI: ${cleanLbl(blk ? blk.label : "MAINLINE")}"])`];
+    const lines = [`%% Flowchart — ${blk ? blk.label : "MAINLINE"}`, "flowchart TD", `    F_START(["START: ${cleanLbl(blk ? blk.label : "MAINLINE")}"])`];
     let prev = "F_START";
     const children = blk ? (blk.children_blocks || []) : (outline.root_blocks || []).filter(id => !["SR", "PROC", "DS", "PI", "PR"].includes((blocks[id] || {}).kind));
     children.slice(0, 60).forEach((cid, i) => {
@@ -1415,7 +1415,7 @@
       lines.push(`    ${prev} --> ${nid}`);
       prev = nid;
     });
-    lines.push('    F_END(["SELESAI"])', `    ${prev} --> F_END`);
+    lines.push('    F_END(["END"])', `    ${prev} --> F_END`);
     return lines.join("\n") + "\n";
   }
 
@@ -1481,10 +1481,10 @@
         diagState.lastMermaid = r.data.mermaid || "";
         preview.value = diagState.lastMermaid;
       } else {
-        preview.value = (r.data && r.data.error) || "Gagal membuat diagram.";
+        preview.value = (r.data && r.data.error) || "Failed to generate diagram.";
       }
     } catch (_) {
-      if (seq === state.reqSeq.diagram) preview.value = "Gagal menghubungi server lokal.";
+      if (seq === state.reqSeq.diagram) preview.value = "Failed to reach local server.";
     }
   }
 
@@ -1492,19 +1492,19 @@
     if (!state.payload) return;
     if (OFFLINE_MODE) {
       const mmd = buildOfflineMermaidJS(state.payload, diagState.mode, diagState.blockId);
-      copyTextSafe(mmd, "Kode Mermaid disalin ke clipboard.");
+      copyTextSafe(mmd, "Mermaid code copied to clipboard.");
       return;
     }
     try {
       const r = await apiFetch(`/api/export/mermaid${_buildDiagramQueryParams()}&preview=1`);
       if (r.ok && r.data && r.data.ok && r.data.mermaid) {
         diagState.lastMermaid = r.data.mermaid;
-        copyTextSafe(r.data.mermaid, "Kode Mermaid disalin ke clipboard.");
+        copyTextSafe(r.data.mermaid, "Mermaid code copied to clipboard.");
       } else {
-        showToast((r.data && r.data.error) || "Gagal membuat kode Mermaid.");
+        showToast((r.data && r.data.error) || "Failed to generate Mermaid code.");
       }
     } catch (_) {
-      showToast("Gagal menghubungi server lokal.");
+      showToast("Failed to reach local server.");
     }
   }
 
@@ -1538,7 +1538,7 @@
     if (!state.payload) return;
     const progLbl = (state.payload.meta && state.payload.meta.program) || "RPGSRC";
     if (OFFLINE_MODE) {
-      showToast("Unduh file .DRAWIO / .TXT proses tersedia di mode server online.");
+      showToast("Downloading .DRAWIO / .TXT process files is available in online server mode.");
       return;
     }
     if (state.activeSyncPromise) {
@@ -1547,7 +1547,7 @@
     try {
       const r = await apiFetch(`/api/export/${fmt}${_buildDiagramQueryParams()}`);
       if (!r.ok) {
-        showToast((r.data && r.data.error) || "Gagal mengunduh diagram.");
+        showToast((r.data && r.data.error) || "Failed to download diagram.");
         return;
       }
       const blob = await r.res.blob();
@@ -1563,9 +1563,9 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast(`Berhasil mengunduh ${fname}`);
+      showToast(`Downloaded ${fname}`);
     } catch (err) {
-      showToast(`Gagal mengunduh: ${err}`);
+      showToast(`Download failed: ${err}`);
     }
   }
 
@@ -1708,8 +1708,8 @@
     if (btnH) {
       btnH.textContent = cnt > 0 ? `🕒 ${cnt}` : "🕒";
       btnH.title = cnt > 0
-        ? `Riwayat & ⚡ ${cnt}/${state.progCacheMax} source tersimpan di RAM (pindah instan tanpa analisis ulang)`
-        : "Riwayat 10 objek terakhir & RAM Cache";
+        ? `History & ⚡ ${cnt}/${state.progCacheMax} sources cached in RAM (instant switch without re-analysis)`
+        : "Last 10 objects & RAM Cache";
     }
     const btnRef = $("btn-analyze-refresh");
     if (btnRef) {
@@ -1723,7 +1723,7 @@
     const ramItems = Array.from(state.progMemCache.values()).reverse();
     let html = "";
     if (ramItems.length) {
-      html += `<div class="hist-hdr"><span style="color:var(--accent);">⚡ Tersimpan di RAM (${ramItems.length}/${state.progCacheMax} · Instan)</span><button type="button" class="nav-mini-btn" data-ram-clear="1" title="Bersihkan seluruh RAM cache sesi ini">Kosongkan</button></div>`;
+      html += `<div class="hist-hdr"><span style="color:var(--accent);">⚡ Cached in RAM (${ramItems.length}/${state.progCacheMax} · Instan)</span><button type="button" class="nav-mini-btn" data-ram-clear="1" title="Bersihkan seluruh RAM cache sesi ini">Kosongkan</button></div>`;
       for (const r of ramItems) {
         const isCur = (state.payload && state.payload.meta && state.payload.meta.program === r.program);
         const seqTag = r.lastSeq ? ` · SEQ ${escHtml(r.lastSeq)}` : "";
@@ -1734,9 +1734,9 @@
       }
       html += `<div style="border-top:1px solid var(--border);margin:4px 0;"></div>`;
     }
-    html += `<div class="hist-hdr"><span>Riwayat Objek (${arr.length})</span>${arr.length ? `<button type="button" class="nav-mini-btn" data-hist-clear="1" title="Hapus riwayat">Bersihkan</button>` : ""}</div>`;
+    html += `<div class="hist-hdr"><span>Object History (${arr.length})</span>${arr.length ? `<button type="button" class="nav-mini-btn" data-hist-clear="1" title="Clear history">Bersihkan</button>` : ""}</div>`;
     if (!arr.length) {
-      html += `<div style="color:var(--text-dim);font-size:11.5px;padding:6px;">Belum ada riwayat objek yang dibuka.</div>`;
+      html += `<div style="color:var(--text-dim);font-size:11.5px;padding:6px;">No object history yet.</div>`;
     } else {
       for (const it of arr) {
         const cached = !!getClientCachedProg(it.libraries || "", it.object);
@@ -1753,7 +1753,7 @@
      MODAL ALUR PROSES EKSEKUSI (START -> STOP · MAINLINE SPINE)
      ============================================================== */
   const pfState = {
-    compact: false,          // false = Flow Besar (Spine + IO/SQL), true = Super Ringkas (Routine & CALL)
+    compact: false,          // false = Flow Besar (Spine + IO/SQL), true = Super Compact (Routines & CALL)
     expandedKeys: new Set(), // routine keys currently expanded inline
     level: 0,                // kedalaman aktif (0 = Mainline, 1..maxDepth = per level)
     maxDepth: 0,             // kedalaman maksimum otomatis dari pohon panggilan program
@@ -1931,7 +1931,7 @@
           ? `<button type="button" class="btn pf-exp-btn" data-pf-toggle="${escHtml(tkey)}" title="${isExp ? "Lipat isi" : "Klik untuk lihat urutan langkah di dalam " + escHtml(nd.target)}">${isExp ? "▼" : "▶"}</button>`
           : "";
         const focusBtn = (trobj && trobj.block_id)
-          ? `<button type="button" class="nav-mini-btn" data-pf-focus-bid="${escHtml(trobj.block_id)}" title="Buka Mode Fokus ${escHtml(nd.target)} di layar kode">◎</button>`
+          ? `<button type="button" class="nav-mini-btn" data-pf-focus-bid="${escHtml(trobj.block_id)}" title="Open Focus Mode ${escHtml(nd.target)} di layar kode">◎</button>`
           : "";
         const seqChip = nd.seq ? `<span class="pf-seq" data-pf-idx="${nd.idx}" title="Lompat ke SEQ ${escHtml(nd.seq)}">${escHtml(nd.seq)}</span>` : "";
         const badges = renderSummaryBadgesHtml(trobj ? trobj.summary : null, nd.is_util, nd.call_count);
@@ -1946,7 +1946,7 @@
 
         if (isExp && trobj) {
           if (stackSet.has(tkey)) {
-            html += `<ul class="pf-tree"><li class="pf-node"><div class="pf-row" style="color:var(--warn);">↻ Panggilan rekursif ke ${escHtml(nd.target)} (dihentikan agar tidak berputar)</div></li></ul>`;
+            html += `<ul class="pf-tree"><li class="pf-node"><div class="pf-row" style="color:var(--warn);">↻ Recursive call to ${escHtml(nd.target)} (dihentikan agar tidak berputar)</div></li></ul>`;
           } else {
             const nextStack = new Set(stackSet);
             nextStack.add(tkey);
@@ -1993,8 +1993,8 @@
     const pf = p.process_flow;
     const routines = pf.routines || {};
     const lines = [
-      `=== ALUR PROSES (START -> STOP) — ${p.meta.program} ===`,
-      `Mode: ${pfState.compact ? "Super Ringkas (Routine & CALL)" : "Flow Besar (Mainline Spine)"}`,
+      `=== PROCESS FLOW (START -> STOP) — ${p.meta.program} ===`,
+      `Mode: ${pfState.compact ? "Super Compact (Routines & CALL)" : "Full Spine (Mainline Spine)"}`,
       "",
       "[START]",
     ];
@@ -2061,7 +2061,7 @@
     const entryLbl = pf.entry_mode === "LINEAR_MAIN" ? `Linear Main (${pf.entry_proc})` : `Cycle Main${pf.has_inzsr ? " + *INZSR" : ""}`;
     const utilCnt = Object.values(routines).filter(r => r.is_util).length;
     syncPfLevelControls(pf);
-    $("pf-meta-info").textContent = `${entryLbl} · ${Object.keys(routines).length} rutin · ${pfState.maxDepth} Lv · ${utilCnt} Util`;
+    $("pf-meta-info").textContent = `${entryLbl} · ${Object.keys(routines).length} routines · ${pfState.maxDepth} Lv · ${utilCnt} Util`;
 
     let html = `<div><span class="pf-pill-cap pf-start">▶ START · ${escHtml(p.meta.program)} (${escHtml(entryLbl)})</span></div>`;
 
@@ -2072,9 +2072,9 @@
       const badges = renderSummaryBadgesHtml(inz.summary, false, 1);
       const focusBtn = inz.block_id ? `<button type="button" class="nav-mini-btn" data-pf-focus-bid="${escHtml(inz.block_id)}" title="Fokus *INZSR">◎</button>` : "";
       html += `<ul class="pf-tree"><li class="pf-node"><div class="pf-row pf-kind-init">
-        <button type="button" class="btn pf-exp-btn" data-pf-toggle="${escHtml(pf.inzsr_key)}" title="Buka / Lipat isi *INZSR">${isExp ? "▼" : "▶"}</button>
+        <button type="button" class="btn pf-exp-btn" data-pf-toggle="${escHtml(pf.inzsr_key)}" title="Expand / Collapse *INZSR">${isExp ? "▼" : "▶"}</button>
         <span class="pf-tag pf-tag-INIT">INIT</span>
-        <span class="pf-lbl">${escHtml(inz.name)} (Otomatis dijalankan pertama)</span>
+        <span class="pf-lbl">${escHtml(inz.name)} (Auto-executed first)</span>
         ${badges}
         <span style="margin-left:auto;display:inline-flex;align-items:center;gap:5px;">${focusBtn}<span class="pf-seq" data-pf-idx="${inz.idx}">${escHtml(inz.seq)}</span></span>
       </div>`;
@@ -2089,12 +2089,12 @@
     const mainR = routines[mainKey] || { nodes: [] };
     html += renderPfNodesHtml(mainR.nodes || [], routines, new Set([mainKey]));
 
-    html += `<div style="margin-top:6px;"><span class="pf-pill-cap pf-stop">⏹ STOP · Selesai Eksekusi</span></div>`;
+    html += `<div style="margin-top:6px;"><span class="pf-pill-cap pf-stop">⏹ STOP · End of Execution</span></div>`;
 
     // Error Handlers (*PSSR / INFSR) terpisah
     const errs = pf.error_handlers || [];
     if (errs.length) {
-      html += `<div class="pf-err-box"><div class="pf-err-title">⚠ Error / Exception Handlers (Dipicu Hanya Saat Error Runtime)</div><ul class="pf-tree" style="margin-left:4px;">`;
+      html += `<div class="pf-err-box"><div class="pf-err-title">⚠ Error / Exception Handlers (Triggered Only on Runtime Error)</div><ul class="pf-tree" style="margin-left:4px;">`;
       for (const eh of errs) {
         const erobj = routines[eh.key];
         const isExp = pfState.expandedKeys.has(eh.key);
@@ -2129,7 +2129,7 @@
         triggerBlobDownload(buildPfClientAsciiText(), fn, "text/plain;charset=utf-8");
         showToast(`Mengunduh ${fn}`);
       } else {
-        showToast("Unduh .MMD / .DRAWIO dari Alur Proses tersedia di mode server online.");
+        showToast("Downloading .MMD / .DRAWIO from Process Flow is available in online server mode.");
       }
       return;
     }
@@ -2149,7 +2149,7 @@
 
     try {
       const r = await apiFetch(urlPath);
-      if (!r.ok) { showToast("Gagal mengunduh Alur Proses."); return; }
+      if (!r.ok) { showToast("Failed to download Process Flow."); return; }
       const blob = await r.res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -2159,9 +2159,9 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast(`Berhasil mengunduh ${fallbackName}`);
+      showToast(`Downloaded ${fallbackName}`);
     } catch (e) {
-      showToast(`Gagal mengunduh: ${e}`);
+      showToast(`Download failed: ${e}`);
     }
   }
 
@@ -2224,8 +2224,8 @@
   function renderDsCatalogList() {
     const listEl = $("ds-cat-list");
     const items = getFilteredDsCatalog();
-    $("ds-sel-count").textContent = `${dsState.selectedIds.size} dipilih`;
-    $("ds-exp-lbl").textContent = `Export DS Terpilih (${dsState.selectedIds.size}):`;
+    $("ds-sel-count").textContent = `${dsState.selectedIds.size} selected`;
+    $("ds-exp-lbl").textContent = `Export Selected DS (${dsState.selectedIds.size}):`;
     const hasSel = dsState.selectedIds.size > 0;
     $("btn-ds-exp-txt").disabled = !hasSel;
     $("btn-ds-exp-json").disabled = !hasSel;
@@ -2239,7 +2239,7 @@
       return;
     }
     if (!items.length) {
-      listEl.innerHTML = `<div style="color:var(--text-dim);font-size:11.5px;padding:12px;">Tidak ada DS yang cocok dengan filter "${escHtml(dsState.filter)}".</div>`;
+      listEl.innerHTML = `<div style="color:var(--text-dim);font-size:11.5px;padding:12px;">No Data Structures match filter "${escHtml(dsState.filter)}".</div>`;
       return;
     }
 
@@ -2247,7 +2247,7 @@
     for (const c of items) {
       const isSel = dsState.selectedIds.has(c.id);
       const badge = c.needs_db
-        ? `<span class="pill pill-warn" title="Tarik LIKE / EXTNAME / PF via DSPPGMREF + SYSCOLUMNS saat dipilih">On-Demand*</span>`
+        ? `<span class="pill pill-warn" title="Fetch LIKE / EXTNAME / PF via DSPPGMREF + SYSCOLUMNS on selection">On-Demand*</span>`
         : `<span class="pill pill-aktif">${c.total_length} B</span>`;
       const fCntTxt = c.needs_db ? `${c.field_count || "PF"}* fld` : `${c.field_count} fld`;
       html += `<div class="ds-cat-item ${isSel ? "selected" : ""}" data-ds-id="${escHtml(c.id)}">
@@ -2306,7 +2306,7 @@
     }
 
     if (!selSpecs.length) {
-      body.innerHTML = `<div style="color:var(--text-dim);padding:24px;text-align:center;">Centang satu atau beberapa DS di panel kiri untuk melihat spek posisi, validasi GAP/OVERLAP, dan JSON payload.</div>`;
+      body.innerHTML = `<div style="color:var(--text-dim);padding:24px;text-align:center;">Check one or more Data Structures on the left to inspect byte positions, GAP/OVERLAP validation, and JSON payload.</div>`;
       return;
     }
 
@@ -2328,9 +2328,9 @@
     let html = "";
     for (const sp of selSpecs) {
       const multTxt = sp.occurs > 1 ? ` · Occurs ${sp.occurs}` : (sp.dim > 1 ? ` · Dim ${sp.dim}` : "");
-      let intBanner = `<div class="ds-int-banner ds-int-ok">✔ Integritas Posisi: Rapi (tidak ada GAP maupun OVERLAP).</div>`;
+      let intBanner = `<div class="ds-int-banner ds-int-ok">✔ Position Integrity: Clean (no GAP or OVERLAP detected).</div>`;
       if (sp.warnings && sp.warnings.length) {
-        intBanner = `<div class="ds-int-banner ds-int-warn"><strong>⚠ CATATAN INTEGRITAS POSISI (GAP / OVERLAP):</strong><ul>`
+        intBanner = `<div class="ds-int-banner ds-int-warn"><strong>⚠ POSITION INTEGRITY NOTES (GAP / OVERLAP):</strong><ul>`
           + sp.warnings.map(w => `<li>${escHtml(w)}</li>`).join("") + `</ul></div>`;
       }
 
@@ -2348,7 +2348,7 @@
           </tr>`;
         });
       } else {
-        rowsHtml = `<tr><td colspan="7" style="color:var(--text-dim);text-align:center;">(Tidak ada field pada DS ini)</td></tr>`;
+        rowsHtml = `<tr><td colspan="7" style="color:var(--text-dim);text-align:center;">(No fields in this DS)</td></tr>`;
       }
 
       html += `<div class="ds-spec-card">
@@ -2409,12 +2409,12 @@
         syncDsCatalogFromList(r.data.catalog || dsState.catalog, false);
       } else if (r.data && r.data.connection_lost) {
         updateConnUI({ connected: false });
-        showToast(r.data.error || "Koneksi AS/400 terputus.");
+        showToast(r.data.error || "AS/400 connection lost.");
       } else {
-        showToast((r.data && r.data.error) || "Gagal menarik definisi DS.");
+        showToast((r.data && r.data.error) || "Failed to fetch DS definitions.");
       }
     } catch (e) {
-      if (seq === state.reqSeq.dsResolve) showToast("Gagal menghubungi server saat resolve DS.");
+      if (seq === state.reqSeq.dsResolve) showToast("Failed to reach server while resolving DS.");
     } finally {
       if (seq === state.reqSeq.dsResolve) {
         dsState.resolving = false;
@@ -2456,7 +2456,7 @@
   async function downloadDsExport(fmt) {
     const ids = Array.from(dsState.selectedIds);
     if (!ids.length) {
-      showToast("Pilih minimal 1 DS terlebih dahulu.");
+      showToast("Please select at least 1 Data Structure first.");
       return;
     }
 
@@ -2495,7 +2495,7 @@
         body: JSON.stringify({ ids, format: fmt }),
       });
       if (!r.ok) {
-        showToast("Gagal mengekspor DS Spec.");
+        showToast("Failed to export DS Spec.");
         return;
       }
       const blob = await r.res.blob();
@@ -2510,9 +2510,9 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast(`Berhasil mengunduh ${fname}`);
+      showToast(`Downloaded ${fname}`);
     } catch (err) {
-      showToast(`Gagal export DS: ${err}`);
+      showToast(`DS export failed: ${err}`);
     }
   }
 
@@ -2527,7 +2527,7 @@
     const up = (name || "").toUpperCase();
     const target = kind === "SR" ? state.srMap.get(up) : state.procMap.get(up);
     if (!target) {
-      showToast(`${kind} '${up}' tidak ditemukan di source aktif.`);
+      showToast(`${kind} '${up}' not found in active source.`);
       return;
     }
     pushJumpHistory(fromIdx);
@@ -2572,8 +2572,8 @@
     const obj = (objVal || "").trim();
     const srcf = (srcFileVal !== null ? String(srcFileVal || "") : ($("inp-srcf") && $("inp-srcf").value || "")).trim().toUpperCase();
     if (!obj) {
-      setProcessStatus("Masukkan nama Object / Member Program terlebih dahulu.", "error");
-      showToast("Masukkan nama Object / Member Program terlebih dahulu.");
+      setProcessStatus("Please enter a Program Object / Member name first.", "error");
+      showToast("Please enter a Program Object / Member name first.");
       return false;
     }
 
@@ -2581,7 +2581,7 @@
     saveCurrentProgViewState();
     const seq = ++state.reqSeq.analyze;
 
-    // v8.3: Cek RAM Cache browser terlebih dahulu -> pindah source INSTAN (<10 ms, 0 query AS/400)
+    // v8.3: Cek RAM Cache browser terlebih dahulu -> pindah source INSTAN (<10 ms, 0 AS/400 queries)
     const cacheObjKey = srcf ? `${obj}::${srcf}` : obj;
     if (forceRefresh) {
       evictClientCachedProg(libs, cacheObjKey);
@@ -2607,7 +2607,7 @@
         updateRamCacheBadge();
         // Sinkronkan sesi aktif di server (ringan ~1 ms) agar Export & Spek DS ikut pindah ke program ini
         syncServerActiveCache(libs || ent.libs, obj, srcf);
-        const ramMsg = `⚡ Instan dari RAM Cache: ${ent.program} (0 query AS/400 · klik ↻ untuk refresh)`;
+        const ramMsg = `⚡ Instant from RAM Cache: ${ent.program} (0 AS/400 queries · click ↻ to refresh)`;
         setProcessStatus(ramMsg, "ok");
         showToast(ramMsg);
         return true;
@@ -2623,8 +2623,8 @@
     btn.textContent = forceRefresh ? "Refresh…" : "Menganalisis…";
     setProcessStatus(
       srcf
-        ? `[Proses] Membaca langsung ${libs || "*LIBL"}/${srcf}(${obj}) tanpa object meta…`
-        : `[Proses] Memeriksa & membaca ${obj}…`,
+        ? `[Process] Reading ${libs || "*LIBL"}/${srcf}(${obj}) directly without object metadata…`
+        : `[Process] Checking & reading ${obj}…`,
       "busy"
     );
     try {
@@ -2651,9 +2651,9 @@
         const st = r.data.payload.stats;
         let doneMsg = "";
         if (r.data.from_shared_cache) {
-          doneMsg = `⚡ Dimuat dari Shared RAM Server (Tim LAN): ${r.data.payload.meta.program} (0 query AS/400)`;
+          doneMsg = `⚡ Loaded from Shared Server RAM (LAN Team): ${r.data.payload.meta.program} (0 AS/400 queries)`;
         } else if (r.data.from_cache) {
-          doneMsg = `⚡ Dimuat dari RAM Server: ${r.data.payload.meta.program} (0 query AS/400)`;
+          doneMsg = `⚡ Loaded from Server RAM: ${r.data.payload.meta.program} (0 AS/400 queries)`;
         } else {
           doneMsg = `Selesai: ${r.data.payload.meta.program} (${st.active} aktif, ${st.deleted} dibuang, ${st.soft_unused_items || 0} unused decl, ${st.warnings || 0} warn) · Tersimpan di RAM.`;
         }
@@ -2665,23 +2665,23 @@
           state.progMemCache.clear();
           state.activeCacheKey = "";
           updateRamCacheBadge();
-          handleSessionExpired("Sesi kadaluarsa (idle timeout). Tekan F5 untuk membuka sesi baru.");
+          handleSessionExpired("Session expired (idle timeout). Press F5 to start a new session.");
         } else if (r.data && r.data.connection_lost) {
           state.progMemCache.clear();
           state.activeCacheKey = "";
           updateRamCacheBadge();
           updateConnUI({ connected: false });
-          $("login-err").textContent = r.data.error || "Koneksi terputus. Silakan login ulang.";
+          $("login-err").textContent = r.data.error || "Connection lost. Please log in again.";
           $("login-modal").classList.add("open");
         }
-        const errMsg = (r.data && r.data.error) || "Gagal menganalisis source.";
+        const errMsg = (r.data && r.data.error) || "Failed to analyze source.";
         setProcessStatus(errMsg, "error");
         showToast(errMsg);
         return false;
       }
     } catch (e) {
       if (seq === state.reqSeq.analyze) {
-        const msg = `Kesalahan memproses respons: ${e && e.message ? e.message : e}`;
+        const msg = `Error processing response: ${e && e.message ? e.message : e}`;
         setProcessStatus(msg, "error");
         showToast(msg);
       }
@@ -2689,7 +2689,7 @@
     } finally {
       if (seq === state.reqSeq.analyze) {
         btn.disabled = false;
-        btn.textContent = "Baca Source";
+        btn.textContent = "Read Source";
         if (btnStop) btnStop.style.display = "none";
         updateRamCacheBadge();
       }
@@ -2707,17 +2707,17 @@
       const btnStop = $("btn-analyze-stop");
       if (btn) {
         btn.disabled = false;
-        btn.textContent = "Baca Source";
+        btn.textContent = "Read Source";
       }
       if (btnStop) btnStop.style.display = "none";
       updateRamCacheBadge();
-      setProcessStatus("⏹ Proses dihentikan manual. Siap untuk pencarian baru.", "");
+      setProcessStatus("⏹ Process stopped manually. Ready for a new query.", "");
     });
   }
 
   async function drillDownProgram(targetPgm, fromIdx = -1, fromSeq = "") {
     if (OFFLINE_MODE || !state.connected || !targetPgm) {
-      if (!state.connected) showToast("Silakan Login AS/400 terlebih dahulu untuk Drill-Down CALL.");
+      if (!state.connected) showToast("Please log in to AS/400 first to Drill-Down CALL.");
       return false;
     }
     const curLibs = ($("inp-libs").value || ($("rel-inp-libs") && $("rel-inp-libs").value) || "").trim();
@@ -2750,7 +2750,7 @@
     const wasCached = !!getClientCachedProg(target.libs, retCacheKey);
     const ok = await executeAnalyze(target.libs, target.obj, null, target.lineIdx, false, target.srcf || "");
     if (ok) {
-      showToast(`${wasCached ? "⚡ " : ""}Kembali ke ${target.program}${target.seq ? " (SEQ " + target.seq + ")" : ""}${wasCached ? " (RAM)" : ""}`);
+      showToast(`${wasCached ? "⚡ " : ""}Back to ${target.program}${target.seq ? " (SEQ " + target.seq + ")" : ""}${wasCached ? " (RAM)" : ""}`);
     }
   }
 
@@ -2774,7 +2774,7 @@
     if (btnTag) {
       btnTag.style.display = (isAudit && state.payload) ? "" : "none";
       btnTag.classList.toggle("active", state.hideAuditBanners);
-      btnTag.textContent = state.hideAuditBanners ? "👁 Tampilkan Tag Hapus" : "👁 Sembunyikan Tag Hapus";
+      btnTag.textContent = state.hideAuditBanners ? "👁 Show Remove Tags" : "👁 Hide Remove Tags";
     }
     const banners = $("code-scroll").querySelectorAll(".del-banner");
     const hideForFilter = !!(state.searchFilterMode && state.searchQuery);
@@ -2843,12 +2843,12 @@
     const unusedCnt = p ? (p.stats.soft_unused_items || 0) : 0;
     const btnU = $("btn-toggle-unused");
     btnU.classList.toggle("active", state.hideUnused);
-    $("lbl-toggle-unused").textContent = state.hideUnused ? "Tampilkan Unused" : "Sembunyikan Unused";
+    $("lbl-toggle-unused").textContent = state.hideUnused ? "Show Unused" : "Hide Unused";
     $("cnt-unused").textContent = String(unusedCnt);
 
     const btnD = $("btn-toggle-decl");
     btnD.classList.toggle("active", state.hideDecl);
-    $("lbl-toggle-decl").textContent = state.hideDecl ? "Tampilkan H/F/D" : "Sembunyikan H/F/D";
+    $("lbl-toggle-decl").textContent = state.hideDecl ? "Show H/F/D" : "Hide H/F/D";
   }
 
   function loadPayload(payload) {
@@ -2866,7 +2866,7 @@
 
     $("cnt-clean").textContent = String(payload.stats.active);
     $("cnt-audit").textContent = String(payload.stats.total);
-    const descHtml = payload.meta.obj_desc ? `<span style="color:var(--accent);" title="Deskripsi Objek (OBJECT_STATISTICS)">${escHtml(payload.meta.obj_desc)}</span>` : "";
+    const descHtml = payload.meta.obj_desc ? `<span style="color:var(--accent);" title="Object Description (OBJECT_STATISTICS)">${escHtml(payload.meta.obj_desc)}</span>` : "";
     $("meta-inline").innerHTML = `<span><strong>${escHtml(payload.meta.program)}</strong></span>${descHtml}<span>${escHtml(payload.meta.source)}</span>`;
 
     const crudCnt = ((payload.impact && payload.impact.crud) || []).length;
@@ -2878,7 +2878,7 @@
     pfState.level = 0;
     pfState.includeUtil = false;
     $("cnt-impact").textContent = `${crudCnt}+${callCnt}`;
-    $("btn-impact").title = `Matriks Dampak: ${crudCnt} File/Tabel CRUD · ${callCnt} External CALL · ${objCnt} DTAARA/SRVPGM`;
+    $("btn-impact").title = `Impact Matrix: ${crudCnt} File/Table CRUD · ${callCnt} External CALL · ${objCnt} DTAARA/SRVPGM`;
 
     $("btn-toggle-unused").disabled = false;
     $("btn-toggle-decl").disabled = false;
@@ -2940,10 +2940,10 @@
       const r = await apiFetch(`/api/export/${kind}${qs}`);
       if (!r.ok) {
         if (r.status === 403 || r.status === 401) {
-          showToast("Sesi berakhir (idle timeout). Silakan muat ulang halaman (F5) dan login kembali.");
+          showToast("Session expired (idle timeout). Please reload (F5) and log in again.");
           return;
         }
-        showToast("Export gagal: data analisis tidak tersedia.");
+        showToast("Export failed: no analysis data available.");
         return;
       }
       const blob = await r.res.blob();
@@ -2959,9 +2959,9 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast(`Berhasil mengunduh ${fname}`);
+      showToast(`Downloaded ${fname}`);
     } catch (err) {
-      showToast(`Gagal mengunduh: ${err}`);
+      showToast(`Download failed: ${err}`);
     }
   }
 
@@ -2972,7 +2972,7 @@
     pill.classList.toggle("online", state.connected);
     if (state.connected) {
       txt.textContent = `${info.host} (${info.user})`;
-      pill.title = `Terhubung ke ${info.host} sebagai ${info.user}`;
+      pill.title = `Connected to ${info.host} as ${info.user}`;
       $("btn-login-open").style.display = "none";
       $("btn-logout").style.display = "";
       $("btn-ds-spec").disabled = false;
@@ -2981,14 +2981,14 @@
       const btnJob = $("btn-preset-job");
       if (btnJob) {
         btnJob.style.display = state.jobLibl.length ? "" : "none";
-        btnJob.title = state.jobLibl.length ? `Isi dari Job *LIBL: ${state.jobLibl.join(", ")}` : "";
+        btnJob.title = state.jobLibl.length ? `Populate from Job *LIBL: ${state.jobLibl.join(", ")}` : "";
       }
     } else {
       state.jobLibl = [];
       if ($("btn-preset-job")) $("btn-preset-job").style.display = "none";
       $("btn-ds-spec").disabled = dsState.catalog.length === 0;
-      txt.textContent = "Belum terhubung";
-      pill.title = "Belum terhubung ke AS/400";
+      txt.textContent = "Not connected";
+      pill.title = "Not connected ke AS/400";
       $("btn-login-open").style.display = "";
       $("btn-logout").style.display = "none";
     }
@@ -2996,7 +2996,7 @@
 
   function handleSessionExpired(errMsg) {
     updateConnUI({ connected: false });
-    $("login-err").textContent = errMsg || "Sesi Anda telah berakhir. Muat ulang halaman (F5) untuk membuat sesi baru.";
+    $("login-err").textContent = errMsg || "Your session has expired. Reload the page (F5) to start a new session.";
     $("login-modal").classList.add("open");
   }
 
@@ -3011,11 +3011,11 @@
       if (r.ok && r.data) {
         const d = r.data;
         if (!d.has_pyodbc) {
-          $("driver-info").innerHTML = `<span style="color:var(--danger)">Modul <strong>pyodbc</strong> belum terpasang di server (pip install pyodbc).</span>`;
+          $("driver-info").innerHTML = `<span style="color:var(--danger)"><strong>pyodbc</strong> module is not installed on the server (pip install pyodbc).</span>`;
         } else if (d.drivers && d.drivers.length) {
           $("driver-info").innerHTML = `Driver ODBC Server (${d.arch}-bit): <strong>${escHtml(d.drivers[0])}</strong>`;
         } else {
-          $("driver-info").innerHTML = `Driver IBM i ODBC tidak terdeteksi di registry server (akan mencoba fallback otomatis).`;
+          $("driver-info").innerHTML = `IBM i ODBC driver not detected in server registry (will attempt automatic fallback).`;
         }
         updateConnUI(d.connection);
         if (!d.connection || !d.connection.connected) {
@@ -3024,7 +3024,7 @@
         }
       }
     } catch (e) {
-      showToast("Gagal menghubungi server.");
+      showToast("Failed to reach server.");
     }
   }
 
@@ -3079,14 +3079,14 @@
     state.hideUnused = !state.hideUnused;
     updateToggleButtons();
     applyVisibilityFilters();
-    showToast(state.hideUnused ? "Deklarasi Unused disembunyikan dari layar." : "Deklarasi Unused ditampilkan (redup + warning).");
+    showToast(state.hideUnused ? "Unused declarations hidden from view." : "Unused declarations shown (dimmed + warning).");
   };
 
   $("btn-toggle-decl").onclick = () => {
     state.hideDecl = !state.hideDecl;
     updateToggleButtons();
     applyVisibilityFilters();
-    showToast(state.hideDecl ? "Deklarasi H/F/D disembunyikan — fokus pada alur logika." : "Deklarasi H/F/D ditampilkan kembali.");
+    showToast(state.hideDecl ? "H/F/D declarations hidden — focusing on business logic." : "H/F/D declarations shown.");
   };
 
   $("btn-exit-focus").onclick = () => setFocusBlock("");
@@ -3204,7 +3204,7 @@
         relState.libStatus = r.data.status || [];
         relState.totalRel = r.data.total_rel || 0;
         $("cnt-rel-libs").textContent = String(relState.cachedLibs.length);
-        $("rel-cache-badge").textContent = `SQLite Cache: ${relState.cachedLibs.length} lib · ${relState.totalRel} relasi`;
+        $("rel-cache-badge").textContent = `SQLite Cache: ${relState.cachedLibs.length} lib · ${relState.totalRel} relations`;
       }
     } catch (_) {}
   }
@@ -3216,7 +3216,7 @@
     if (btnLfTab) {
       if (lfDetails.length > 0) {
         btnLfTab.style.display = "inline-flex";
-        btnLfTab.textContent = `🗝 LF Relasi (${lfDetails.length})`;
+        btnLfTab.textContent = `🗝 LF Relations (${lfDetails.length})`;
       } else {
         btnLfTab.style.display = "none";
         if (relState.tab === "lfkeys") relState.tab = "callee";
@@ -3247,7 +3247,7 @@
 
     if (relState.tab === "lfkeys") {
       if (!lfDetails.length) {
-        body.innerHTML = `<div style="color:var(--text-dim);padding:24px;text-align:center;">Tidak ada data Logical File (LF) / Key untuk target ini.</div>`;
+        body.innerHTML = `<div style="color:var(--text-dim);padding:24px;text-align:center;">No Logical File (LF) / Key data for this target.</div>`;
         return;
       }
       const rootPf = lfDetails[0] ? `${lfDetails[0].pf_lib.padEnd(10, " ")} / ${lfDetails[0].pf_name}` : "";
@@ -3258,7 +3258,7 @@
           : "";
         const tgtBadge = it.is_target ? ` <span class="pill pill-aktif">TARGET</span>` : "";
         const lfRef = `${it.lf_lib}/${it.lf_name}`;
-        let keyLines = `<div style="color:var(--text-dim);padding-left:20px;">- (Tanpa Key / Non-Keyed)</div>`;
+        let keyLines = `<div style="color:var(--text-dim);padding-left:20px;">- (Non-Keyed)</div>`;
         if (it.keys && it.keys.length) {
           keyLines = it.keys.map((k) => {
             const ordFull = k.order === "DESC" ? "Descending" : "Ascending";
@@ -3283,7 +3283,7 @@
             <strong>${String(idx + 1).padStart(3, " ")}. LF: ${escHtml(it.lf_lib.padEnd(10, " "))} / ${escHtml(it.lf_name.padEnd(10, " "))}</strong>
             ${uBadge}${tgtBadge}
             <span style="color:var(--text-muted);font-family:var(--font-ui);font-size:11.5px;">${escHtml(it.desc || "")}</span>
-            <button type="button" class="nav-mini-btn" data-rel-focus-obj="${escHtml(lfRef)}" title="Analisis relasi ${escHtml(lfRef)}">🔍</button>
+            <button type="button" class="nav-mini-btn" data-rel-focus-obj="${escHtml(lfRef)}" title="Analyze relations for ${escHtml(lfRef)}">🔍</button>
           </div>
           <div style="margin-top:4px;padding-left:16px;color:var(--accent);">[+] Key Field(s)  :</div>
           ${keyLines}
@@ -3292,13 +3292,13 @@
       });
       body.innerHTML = `<div class="ds-spec-card">
         <div class="ds-spec-card-hdr" style="flex-wrap:wrap;gap:8px;">
-          <span class="ds-spec-card-title">🗝 LF RELASI — ${escHtml(rootPf)} (${lfDetails.length} LF)</span>
+          <span class="ds-spec-card-title">🗝 LF RELATIONS — ${escHtml(rootPf)} (${lfDetails.length} LF)</span>
           <span style="display:inline-flex;align-items:center;gap:8px;">
-            <span class="ds-spec-card-meta">${relState.lfKeysLoading ? "⏳ Mengambil Key Field(s) & Select/Omit dari AS/400…" : (state.connected ? "Key & Select/Omit: DSPFD *ACCPTH + *SELECT" : "Mode Offline (Cache)")}</span>
-            <button type="button" id="btn-rel-copy-lfreport" class="btn btn-sm">📋 Salin Report Teks</button>
+            <span class="ds-spec-card-meta">${relState.lfKeysLoading ? "⏳ Fetching Key Field(s) & Select/Omit from AS/400…" : (state.connected ? "Key & Select/Omit: DSPFD *ACCPTH + *SELECT" : "Offline Mode (Cache)")}</span>
+            <button type="button" id="btn-rel-copy-lfreport" class="btn btn-sm">📋 Copy Text Report</button>
           </span>
         </div>
-        ${relState.lfKeysLoading ? `<div style="padding:8px 14px;font-size:11.5px;color:var(--accent);border-bottom:1px solid var(--border);">⏳ Memuat Key Field(s) &amp; Select/Omit untuk ${lfDetails.filter(x => !x.keys_loaded).length} LF…</div>` : ""}
+        ${relState.lfKeysLoading ? `<div style="padding:8px 14px;font-size:11.5px;color:var(--accent);border-bottom:1px solid var(--border);">⏳ Loading Key Field(s) &amp; Select/Omit for ${lfDetails.filter(x => !x.keys_loaded).length} LF…</div>` : ""}
         <div>${blocksHtml}</div>
       </div>`;
       const copyBtn = $("btn-rel-copy-lfreport");
@@ -3306,9 +3306,9 @@
         copyBtn.onclick = () => {
           const outLines = [
             "=".repeat(70),
-            ` MENGANALISIS RELASI PF: ${rootPf}`,
+            ` ANALYZING PF RELATIONS: ${rootPf}`,
             "=".repeat(70),
-            `[✔] Ditemukan ${lfDetails.length} Logical File (LF).`,
+            `[✔] Found ${lfDetails.length} Logical File (LF).`,
             ""
           ];
           lfDetails.forEach((it, idx) => {
@@ -3320,7 +3320,7 @@
                 outLines.push(`            - ${k.field.padEnd(10, " ")} (${ordFull.padEnd(10, " ")}, Pos: ${k.seq})`);
               });
             } else {
-              outLines.push("            - (Tanpa Key / Non-Keyed)");
+              outLines.push("            - (Non-Keyed)");
             }
             if (it.select_omit && it.select_omit.length) {
               outLines.push("        [+] Select / Omit :");
@@ -3330,7 +3330,7 @@
             }
             outLines.push("-".repeat(70));
           });
-          copyTextSafe(outLines.join("\n"), `Report ${lfDetails.length} LF berhasil disalin.`);
+          copyTextSafe(outLines.join("\n"), `Report for ${lfDetails.length} LF(s) copied.`);
         };
       }
       return;
@@ -3352,17 +3352,17 @@
                 <option value="upstream" ${relState.treeDir === "upstream" ? "selected" : ""}>⬆ Upstream (Caller / Where-Used)</option>
               </select>
               <select id="sel-itree-depth" style="background:var(--bg-input);color:var(--text-main);border:1px solid var(--border);border-radius:5px;padding:3px 7px;font-size:11.5px;">${depthOpts}</select>
-              <button type="button" class="btn btn-sm btn-primary" data-itree-build="1" ${disBuild}>${relState.treeLoading ? "⏳ Membangun…" : "🌳 Bangun Tree"}</button>
+              <button type="button" class="btn btn-sm btn-primary" data-itree-build="1" ${disBuild}>${relState.treeLoading ? "⏳ Membangun…" : "🌳 Build Tree"}</button>
             </span>
           </div>
           <div style="padding:8px 12px;font-size:11.5px;color:var(--text-muted);">
             ${relState.treeLoading
-              ? "⏳ Membangun pohon dampak &amp; tabel relasi dari Shared SQLite Cache…"
+              ? "⏳ Building impact tree &amp; relation table from Shared SQLite Cache…"
               : (relState.treeError
                   ? `<span style="color:var(--danger);">⚠ ${escHtml(relState.treeError)}</span>`
                   : (tr
-                      ? `Arah: <strong>${escHtml(tr.direction.toUpperCase())}</strong> · Kedalaman Tercapai: <strong>L${tr.max_depth_reached}</strong> (batas ${tr.max_depth_requested}) · Total Node: <strong>${tr.total_nodes}</strong> · Relasi (Edges): <strong>${(tr.edges || []).length}</strong> · Siklus Dicegah: <strong>${tr.cycles_detected}</strong> · ⚡ ${tr.elapsed_ms} ms${tr.truncated ? " · <strong style='color:var(--warn)'>Dipangkas (batas node)</strong>" : ""}`
-                      : "Pilih arah &amp; kedalaman (1–10 level) lalu klik <strong>🌳 Bangun Tree</strong>."))}
+                      ? `Direction: <strong>${escHtml(tr.direction.toUpperCase())}</strong> · Depth Reached: <strong>L${tr.max_depth_reached}</strong> (batas ${tr.max_depth_requested}) · Total Nodes: <strong>${tr.total_nodes}</strong> · Relasi (Edges): <strong>${(tr.edges || []).length}</strong> · Cycles Prevented: <strong>${tr.cycles_detected}</strong> · ⚡ ${tr.elapsed_ms} ms${tr.truncated ? " · <strong style='color:var(--warn)'>Dipangkas (batas node)</strong>" : ""}`
+                      : "Select direction &amp; depth (1–10 levels) and click <strong>🌳 Build Tree</strong>."))}
           </div>
         </div>`;
 
@@ -3372,8 +3372,8 @@
         const canRead = (nd.type === "*PGM" || nd.type === "*SRVPGM") && !nd.cycle && !isVarNd;
         const readBtn = canRead
           ? `<button type="button" class="nav-mini-btn" data-rel-read-flow="${escHtml(nd.lib && nd.lib !== "*LIBL" ? nd.lib + "/" + nd.name : nd.name)}" title="Buka source ${escHtml(nd.name)} di Flow Reader">📖</button>`
-          : (isVarNd ? `<button type="button" class="nav-mini-btn" data-rel-goto-var="1" title="Buka tab Trace *VARIABLE">⚡ Trace</button>` : "");
-        const cycPill = nd.cycle ? `<span class="pill pill-mati">↻ REKURSIF</span>` : "";
+          : (isVarNd ? `<button type="button" class="nav-mini-btn" data-rel-goto-var="1" title="Open Trace *VARIABLE tab">⚡ Trace</button>` : "");
+        const cycPill = nd.cycle ? `<span class="pill pill-mati">↻ RECURSIVE</span>` : "";
         const trcPill = nd.truncated ? `<span class="pill pill-warn">BATAS NODE</span>` : "";
         let h = `<div class="itree-row" style="padding-left:${pad + 10}px;">
           <span style="color:var(--text-dim);">${depth ? "└─" : "●"}</span>
@@ -3399,15 +3399,15 @@
           const oLbl = oDir === "upstream" ? "⬆ Upstream (Caller / Where-Used)" : "⬇ Downstream (Callee / PF→LF)";
           hintBanner = `<div class="ds-spec-card" style="border-color:var(--accent);">
             <div class="ds-spec-card-hdr" style="flex-wrap:wrap;gap:8px;">
-              <span class="ds-spec-card-title">💡 Tidak ada relasi pada arah ${escHtml(tr.direction.toUpperCase())}, namun ditemukan <strong>${tr.other_dir_count}</strong> relasi pada arah ${escHtml(oDir.toUpperCase())}.</span>
+              <span class="ds-spec-card-title">💡 No relations found in ${escHtml(tr.direction.toUpperCase())} direction, however found <strong>${tr.other_dir_count}</strong> relations pada arah ${escHtml(oDir.toUpperCase())}.</span>
               <button type="button" class="btn btn-sm btn-primary" data-itree-switch-dir="${escHtml(oDir)}">Beralih ke ${oLbl}</button>
             </div>
           </div>`;
         }
         treeHtml = `${hintBanner}<div class="ds-spec-card">
           <div class="ds-spec-card-hdr">
-            <span class="ds-spec-card-title">🌿 Hierarki Impact Tree (${tr.total_nodes} node)</span>
-            <span class="ds-spec-card-meta">Arah: ${escHtml(tr.direction.toUpperCase())} · L0 → L${tr.max_depth_reached}</span>
+            <span class="ds-spec-card-title">🌿 Impact Tree Hierarchy (${tr.total_nodes} node)</span>
+            <span class="ds-spec-card-meta">Direction: ${escHtml(tr.direction.toUpperCase())} · L0 → L${tr.max_depth_reached}</span>
           </div>
           <div style="padding:6px 0;">${tr.trees.map(t => renderTreeNodeHtml(t, 0)).join("")}</div>
         </div>`;
@@ -3419,10 +3419,10 @@
             const canReadE = (ed.type === "*PGM" || ed.type === "*SRVPGM") && !ed.cycle && !isVarE;
             const cRef = (ed.child_lib && ed.child_lib !== "*LIBL") ? `${ed.child_lib}/${ed.child_name}` : (ed.child_name || ed.child);
             const rBtn = canReadE
-              ? `<button type="button" class="nav-mini-btn" data-rel-read-flow="${escHtml(cRef)}" title="Buka source di Flow Reader">📖</button>`
+              ? `<button type="button" class="nav-mini-btn" data-rel-read-flow="${escHtml(cRef)}" title="Open source in Flow Reader">📖</button>`
               : (isVarE ? `<button type="button" class="nav-mini-btn" data-rel-goto-var="1">⚡</button>` : "");
             const stBadge = ed.cycle
-              ? `<span class="pill pill-mati">↻ REKURSIF</span>`
+              ? `<span class="pill pill-mati">↻ RECURSIVE</span>`
               : (isVarE ? `<span class="pill pill-warn">*VARIABLE</span>` : `<span class="pill pill-aktif">OK</span>`);
             eRows += `<tr>
               <td>${idxE + 1}</td>
@@ -3437,13 +3437,13 @@
           });
         } else {
           const emptyMsg = (relState.missingLibs && relState.missingLibs.length)
-            ? `Belum ada data relasi karena library (${escHtml(relState.missingLibs.join(", "))}) belum di-sync ke SQLite Cache.`
-            : `Tidak ditemukan cabang relasi pada arah ${escHtml(tr.direction.toUpperCase())} untuk target ini.`;
+            ? `No relation data yet because libraries (${escHtml(relState.missingLibs.join(", "))}) have not been synced to SQLite Cache.`
+            : `No relation branches found in ${escHtml(tr.direction.toUpperCase())} direction for this target.`;
           eRows = `<tr><td colspan="8" style="color:var(--text-dim);text-align:center;">${emptyMsg}</td></tr>`;
         }
         tableHtml = `<div class="ds-spec-card">
           <div class="ds-spec-card-hdr">
-            <span class="ds-spec-card-title">📋 Tabel Detail Impact Tree (${edges.length} baris relasi)</span>
+            <span class="ds-spec-card-title">📋 Impact Tree Detail Table (${edges.length} baris relations)</span>
             <span class="ds-spec-card-meta">Semua hop L1–L${tr.max_depth_reached}</span>
           </div>
           <table class="crud-table" style="margin:0;">
@@ -3452,7 +3452,7 @@
           </table>
         </div>`;
       } else if (!relState.treeLoading) {
-        treeHtml = `<div style="color:var(--text-dim);padding:24px;text-align:center;">Masukkan Target Objek/File di atas lalu klik <strong>🌳 Bangun Tree</strong> untuk melihat Hierarki &amp; Tabel Detail Impact Tree hingga 10 level.</div>`;
+        treeHtml = `<div style="color:var(--text-dim);padding:24px;text-align:center;">Masukkan Target Objek/File di atas lalu klik <strong>🌳 Build Tree</strong> untuk melihat Hierarki &amp; Impact Tree Detail Table hingga 10 level.</div>`;
       }
       body.innerHTML = ctrlHtml + treeHtml + tableHtml;
       return;
@@ -3533,9 +3533,9 @@
           </div>
           <div style="padding:12px;">
             <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-              <button type="button" class="btn btn-sm btn-primary" data-rel-validate="1" ${disSync}>${relState.validating ? "⏳ Memvalidasi…" : "🔍 Cek Validasi vs AS/400"}</button>
-              <button type="button" class="btn btn-sm" data-rel-sync="delta" ${disSync} title="Tarik HANYA program/file baru atau berubah (0 auto-delete · aman untuk beda otoritas LAN)">⚡ Sync Delta (Upsert Aman)</button>
-              <button type="button" class="btn btn-sm" data-rel-sync="full" ${disSync} title="Scan ulang seluruh library dan bersihkan objek yang benar-benar sudah dihapus di AS/400">🔄 Re-Sync Penuh &amp; Prune</button>
+              <button type="button" class="btn btn-sm btn-primary" data-rel-validate="1" ${disSync}>${relState.validating ? "⏳ Memvalidasi…" : "🔍 Validate vs AS/400"}</button>
+              <button type="button" class="btn btn-sm" data-rel-sync="delta" ${disSync} title="Tarik HANYA program/file baru atau berubah (0 auto-delete · aman untuk beda otoritas LAN)">⚡ Delta Sync (Safe Upsert)</button>
+              <button type="button" class="btn btn-sm" data-rel-sync="full" ${disSync} title="Scan ulang seluruh library dan bersihkan objek yang benar-benar sudah dihapus di AS/400">🔄 Full Re-Sync &amp; Prune</button>
               <button type="button" class="btn btn-sm" data-rel-sync="batch_var" ${disSync}>🔍 Batch Trace *VARIABLE</button>
               <span style="margin-left:auto;font-size:11.5px;color:var(--accent);font-family:var(--font-code);">${escHtml(st.running ? `Berjalan (${st.percent}% · ${st.user}): ${st.stage}` : (st.error ? `Error: ${st.error}` : `Status: ${st.stage || "Siap"}`))}</span>
             </div>
@@ -3547,7 +3547,7 @@
         <div class="ds-spec-card">
           <div class="ds-spec-card-hdr">
             <span class="ds-spec-card-title">📚 Status Library pada Shared SQLite Cache Server (${relState.libStatus.length})</span>
-            <span class="ds-spec-card-meta">Total ${relState.totalRel} relasi siap pakai (&lt;5 ms)</span>
+            <span class="ds-spec-card-meta">Total ${relState.totalRel} relations siap pakai (&lt;5 ms)</span>
           </div>
           <table class="crud-table" style="margin:0;">
             <thead><tr><th>Library</th><th>Relasi</th><th>Deskripsi</th><th>PF → LF</th><th>Objek Stamp</th><th>*VARIABLE</th><th>Terakhir Sync</th></tr></thead>
@@ -3558,7 +3558,7 @@
     }
 
     if (!hasRes) {
-      body.innerHTML = `<div style="color:var(--text-dim);padding:24px;text-align:center;">Mode Mandiri: Masukkan Scope Library &amp; Target Objek/File (bisa multi dipisah koma) lalu klik <strong>🔍 Analisis Lokal</strong> tanpa perlu membaca source program dulu, atau buka tab <strong>⚙ Status &amp; Sync Cache</strong> untuk sinkronisasi library baru.</div>`;
+      body.innerHTML = `<div style="color:var(--text-dim);padding:24px;text-align:center;">Mode Mandiri: Masukkan Scope Library &amp; Target Objek/File (bisa multi dipisah koma) lalu klik <strong>🔍 Analisis Lokal</strong> tanpa perlu membaca source program dulu, atau buka tab <strong>⚙ Cache Status &amp; Sync</strong> untuk sinkronisasi library baru.</div>`;
       return;
     }
 
@@ -3574,7 +3574,7 @@
           <span style="flex-shrink:0;">${actionBtn}</span>
         </div>
         <div style="padding:8px 12px;font-size:11.5px;color:var(--text-muted);line-height:1.45;white-space:normal;">
-          Data <strong>Caller / Where-Used (termasuk CL/CLLE, COBOL, SRVPGM)</strong> dan relasi <strong>PF → LF</strong> disimpan ke <code>cache\\relasi_cache.db</code> (SQLite ACID bersama server LAN). Klik <strong>⚡ Sync Library Ini Sekarang</strong> (atau centang <strong>Auto-Sync</strong>) untuk sinkronisasi Delta Upsert sekali saja.
+          Data <strong>Caller / Where-Used (termasuk CL/CLLE, COBOL, SRVPGM)</strong> dan relations <strong>PF → LF</strong> disimpan ke <code>cache\\relasi_cache.db</code> (SQLite ACID bersama server LAN). Klik <strong>⚡ Sync Library Ini Sekarang</strong> (atau centang <strong>Auto-Sync</strong>) untuk sinkronisasi Delta Upsert sekali saja.
         </div>
       </div>`;
     }
@@ -3584,7 +3584,7 @@
         ? `<span class="pill pill-warn" style="margin-left:6px;" title="Data sementara diambil dari hasil Baca Source sesi ini karena library belum di-sync ke cache server">Sesi Baca Source (Belum Sync Cache)</span>`
         : "";
       const lfBadges = (item.lf_pairs || []).length
-        ? `<div style="padding:6px 12px;font-size:11px;border-bottom:1px solid var(--border);color:var(--accent);">Turunan LF (DSPDBR): ${(item.lf_pairs || []).map(l => `<code>${escHtml(l.lib)}/${escHtml(l.file)}</code>`).join(", ")}</div>`
+        ? `<div style="padding:6px 12px;font-size:11px;border-bottom:1px solid var(--border);color:var(--accent);">Derived LFs (DSPDBR): ${(item.lf_pairs || []).map(l => `<code>${escHtml(l.lib)}/${escHtml(l.file)}</code>`).join(", ")}</div>`
         : "";
 
       if (relState.tab === "callee") {
@@ -3608,12 +3608,12 @@
             </tr>`;
           });
         } else {
-          rowsH = `<tr><td colspan="6" style="color:var(--text-dim);text-align:center;">(Tidak ada objek yang dipanggil)</td></tr>`;
+          rowsH = `<tr><td colspan="6" style="color:var(--text-dim);text-align:center;">(No called objects)</td></tr>`;
         }
         html += `<div class="ds-spec-card">
           <div class="ds-spec-card-hdr">
             <span class="ds-spec-card-title">⬇ ${escHtml(targetLbl)} ${item.desc ? "— " + escHtml(item.desc) : ""}${fbBadge}</span>
-            <span class="ds-spec-card-meta">${(item.callees || []).length} objek dipanggil</span>
+            <span class="ds-spec-card-meta">${(item.callees || []).length} called objects</span>
           </div>
           ${lfBadges}
           <table class="crud-table" style="margin:0;">
@@ -3636,12 +3636,12 @@
             </tr>`;
           });
         } else {
-          rowsH = `<tr><td colspan="6" style="color:var(--text-dim);text-align:center;">(Tidak ada program pemanggil tercatat pada scope ini)</td></tr>`;
+          rowsH = `<tr><td colspan="6" style="color:var(--text-dim);text-align:center;">(No caller programs recorded in this scope)</td></tr>`;
         }
         html += `<div class="ds-spec-card">
           <div class="ds-spec-card-hdr">
-            <span class="ds-spec-card-title">⬆ Pemanggil ${escHtml(targetLbl)} ${item.desc ? "— " + escHtml(item.desc) : ""}</span>
-            <span class="ds-spec-card-meta">${(item.callers || []).length} pemanggil</span>
+            <span class="ds-spec-card-title">⬆ Callers of ${escHtml(targetLbl)} ${item.desc ? "— " + escHtml(item.desc) : ""}</span>
+            <span class="ds-spec-card-meta">${(item.callers || []).length} callers</span>
           </div>
           ${lfBadges}
           <table class="crud-table" style="margin:0;">
@@ -3651,8 +3651,8 @@
         </div>`;
       } else if (relState.tab === "var") {
         const traceBtn = state.connected
-          ? `<button type="button" class="btn btn-sm btn-primary" data-rel-trace-lib="${escHtml(item.target_lib)}" data-rel-trace-pgm="${escHtml(item.target_name)}">${(item.var_entries || []).length ? "🔄 Re-Trace *VARIABLE" : "⚡ Trace *VARIABLE Sekarang"}</button>`
-          : `<button type="button" class="btn btn-sm" data-rel-open-login="1">🔑 Login untuk Trace</button>`;
+          ? `<button type="button" class="btn btn-sm btn-primary" data-rel-trace-lib="${escHtml(item.target_lib)}" data-rel-trace-pgm="${escHtml(item.target_name)}">${(item.var_entries || []).length ? "🔄 Re-Trace *VARIABLE" : "⚡ Trace *VARIABLE Now"}</button>`
+          : `<button type="button" class="btn btn-sm" data-rel-open-login="1">🔑 Login to Trace</button>`;
         let rowsH = "";
         if ((item.var_entries || []).length) {
           item.var_entries.forEach((v, i) => {
@@ -3709,7 +3709,7 @@
           relState.libStatus = r.data.status || relState.libStatus;
           relState.totalRel = r.data.total_rel || 0;
           $("cnt-rel-libs").textContent = String(relState.cachedLibs.length);
-          $("rel-cache-badge").textContent = `SQLite Cache: ${relState.cachedLibs.length} lib · ${relState.totalRel} relasi`;
+          $("rel-cache-badge").textContent = `SQLite Cache: ${relState.cachedLibs.length} lib · ${relState.totalRel} relations`;
           if (relState.tab === "sync" && $("rel-modal").classList.contains("open")) {
             renderRelModalBody();
           }
@@ -3719,7 +3719,7 @@
               relState.autoReanalyze = false;
               showToast(`Sync error: ${r.data.state.error}`);
             } else {
-              showToast("Sinkronisasi Shared Cache selesai! Memuat hasil relasi…");
+              showToast("Shared Cache sync completed! Loading relation results…");
               if (relState.autoReanalyze && $("rel-modal").classList.contains("open") && ($("rel-inp-tgts").value || "").trim()) {
                 relState.autoReanalyze = false;
                 relState.tab = relState.returnTabAfterSync || "callee";
@@ -3761,13 +3761,13 @@
       return true;
     }
     if (r.status === 409) {
-      showToast((r.data && r.data.error) || "Sinkronisasi sedang berjalan — menunggu selesai…");
+      showToast((r.data && r.data.error) || "Sync in progress — waiting for completion…");
       startRelSyncPolling();
       renderRelModalBody();
       return true;
     }
     relState.autoReanalyze = false;
-    showToast((r.data && r.data.error) || "Gagal memulai sinkronisasi.");
+    showToast((r.data && r.data.error) || "Failed to start sync.");
     return false;
   }
 
@@ -3775,7 +3775,7 @@
     const libs = ($("rel-inp-libs").value || "").trim();
     const tgts = ($("rel-inp-tgts").value || "").trim();
     if (!tgts) {
-      showToast("Masukkan minimal 1 Target Objek/File.");
+      showToast("Please enter at least 1 Target Object/File.");
       return;
     }
     const seq = ++state.reqSeq.relAnalyze;
@@ -3793,7 +3793,7 @@
         relState.lastLibs = r.data.scope_libs || [];
         relState.missingLibs = r.data.missing_libs || [];
         if (!libs && relState.lastLibs.length) $("rel-inp-libs").value = relState.lastLibs.join(", ");
-        const missNote = relState.missingLibs.length ? ` · ⚠ ${relState.missingLibs.length} lib belum di-sync` : "";
+        const missNote = relState.missingLibs.length ? ` · ⚠ ${relState.missingLibs.length} lib(s) not synced` : "";
         $("rel-speed-info").textContent = `⚡ ${r.data.result.elapsed_ms} ms (Shared Cache)${missNote}`;
         const prevTab = (relState.tab === "sync") ? (relState.returnTabAfterSync || "callee") : relState.tab;
         relState.tab = prevTab;
@@ -3810,10 +3810,10 @@
           await triggerRelMissingSync(($("rel-inp-libs").value || "").trim() || relState.missingLibs.join(", "), prevTab);
         }
       } else {
-        showToast((r.data && r.data.error) || "Gagal menganalisis relasi.");
+        showToast((r.data && r.data.error) || "Failed to analyze relations.");
       }
     } catch (e) {
-      if (seq === state.reqSeq.relAnalyze) showToast(`Gagal menghubungi server: ${e}`);
+      if (seq === state.reqSeq.relAnalyze) showToast(`Failed to reach server: ${e}`);
     }
   }
 
@@ -3827,11 +3827,11 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ libraries: libs, targets: tgts, format: fmt }),
       });
-      if (!r.ok) { showToast((r.data && r.data.error) || "Gagal mengekspor laporan relasi."); return; }
+      if (!r.ok) { showToast((r.data && r.data.error) || "Failed to export relation report."); return; }
       const blob = await r.res.blob();
       const disp = r.res.headers.get("content-disposition") || "";
       const m = disp.match(/filename="([^"]+)"/);
-      const fname = m ? m[1] : `relasi.${fmt}`;
+      const fname = m ? m[1] : `relations.${fmt}`;
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -3840,9 +3840,9 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showToast(`Berhasil mengunduh ${fname}`);
+      showToast(`Downloaded ${fname}`);
     } catch (e) {
-      showToast(`Gagal export relasi: ${e}`);
+      showToast(`Relation export failed: ${e}`);
     }
   }
 
@@ -3850,7 +3850,7 @@
   refreshRelLibsInfo();
   $("btn-relasi").onclick = async () => {
     if (OFFLINE_MODE) {
-      showToast("Relasi Objek memakai Shared Cache server — buka melalui server lokal/LAN.");
+      showToast("Object Relations uses the server Shared Cache — open via local/LAN server.");
       return;
     }
     await refreshRelLibsInfo();
@@ -3880,7 +3880,7 @@
   async function runRelImpactTree() {
     const libs = ($("rel-inp-libs").value || "").trim();
     const tgts = ($("rel-inp-tgts").value || "").trim();
-    if (!tgts) { showToast("Masukkan Target Objek/File terlebih dahulu."); return; }
+    if (!tgts) { showToast("Please enter a Target Object/File first."); return; }
     const seq = ++state.reqSeq.relTree;
     relState.treeLoading = true;
     relState.treeError = "";
@@ -3897,12 +3897,12 @@
         relState.treeResult = r.data.tree_result;
         relState.treeError = "";
       } else {
-        relState.treeError = (r.data && r.data.error) || "Gagal membangun Impact Tree.";
+        relState.treeError = (r.data && r.data.error) || "Failed to build Impact Tree.";
         showToast(relState.treeError);
       }
     } catch (e) {
       if (seq === state.reqSeq.relTree) {
-        relState.treeError = `Gagal membangun Impact Tree: ${e}`;
+        relState.treeError = `Failed to build Impact Tree: ${e}`;
         showToast(relState.treeError);
       }
     } finally {
@@ -3977,9 +3977,9 @@
   $("btn-rel-use-all-libs").onclick = () => {
     if (relState.cachedLibs.length) {
       $("rel-inp-libs").value = relState.cachedLibs.join(", ");
-      showToast(`Scope diisi ${relState.cachedLibs.length} library dari Shared Cache.`);
+      showToast(`Scope populated with ${relState.cachedLibs.length} libraries from Shared Cache.`);
     } else {
-      showToast("Belum ada library di Shared Cache server.");
+      showToast("No libraries in server Shared Cache yet.");
     }
   };
   $("rel-query-form").addEventListener("submit", (ev) => {
@@ -4044,7 +4044,7 @@
         return;
       }
       if (!state.connected) {
-        showToast(`Silakan Login AS/400 dulu untuk membuka source ${pgm}.`);
+        showToast(`Please log in to AS/400 first to open source ${pgm}.`);
         return;
       }
       readBtn.disabled = true;
@@ -4067,7 +4067,7 @@
     const syncMissBtn = ev.target.closest("[data-rel-sync-missing]");
     if (syncMissBtn) {
       const libs = ($("rel-inp-libs").value || "").trim() || (relState.missingLibs || []).join(", ");
-      if (!libs) { showToast("Isi kolom Lib (*LIBL) di atas terlebih dahulu."); return; }
+      if (!libs) { showToast("Please fill the Lib (*LIBL) field above first."); return; }
       await triggerRelMissingSync(libs, relState.tab === "sync" ? "caller" : relState.tab);
       return;
     }
@@ -4075,7 +4075,7 @@
     const valBtn = ev.target.closest("[data-rel-validate]");
     if (valBtn) {
       const libs = ($("rel-inp-libs").value || "").trim() || relState.cachedLibs.join(", ");
-      if (!libs) { showToast("Isi kolom Lib (*LIBL) di atas terlebih dahulu."); return; }
+      if (!libs) { showToast("Please fill the Lib (*LIBL) field above first."); return; }
       relState.validating = true;
       renderRelModalBody();
       try {
@@ -4089,14 +4089,14 @@
           const rp = r.data.report;
           showToast(
             rp.any_changes
-              ? `Validasi selesai (${rp.elapsed_ms} ms): ditemukan ${rp.total_delta_pgms} PGM & ${rp.total_delta_files} FILE berubah.`
-              : `Validasi selesai (${rp.elapsed_ms} ms): ✔ Semua library sudah 100% sinkron!`
+              ? `Validation done (${rp.elapsed_ms} ms): ${rp.total_delta_pgms} PGM & ${rp.total_delta_files} FILE changed.`
+              : `Validation done (${rp.elapsed_ms} ms): ✔ All libraries are 100% in sync!`
           );
         } else {
-          showToast((r.data && r.data.error) || "Gagal menjalankan validasi cache.");
+          showToast((r.data && r.data.error) || "Failed to run cache validation.");
         }
       } catch (e) {
-        showToast(`Gagal menghubungi server saat validasi: ${e}`);
+        showToast(`Failed to reach server during validation: ${e}`);
       } finally {
         relState.validating = false;
         renderRelModalBody();
@@ -4109,7 +4109,7 @@
       relState.validateReport = null;
       const mode = syncBtn.dataset.relSync;
       const libs = ($("rel-inp-libs").value || "").trim();
-      if (!libs) { showToast("Isi kolom Lib (*LIBL) di atas terlebih dahulu."); return; }
+      if (!libs) { showToast("Please fill the Lib (*LIBL) field above first."); return; }
       relState.autoReanalyze = !!($("rel-inp-tgts").value || "").trim();
       const r = await apiFetch("/api/rel/sync", {
         method: "POST",
@@ -4120,7 +4120,7 @@
         showToast(r.data.message || "Sync dimulai…");
         startRelSyncPolling();
       } else {
-        showToast((r.data && r.data.error) || "Gagal memulai sync.");
+        showToast((r.data && r.data.error) || "Failed to start sync.");
         if (r.status === 409) startRelSyncPolling();
         else relState.autoReanalyze = false;
       }
@@ -4139,12 +4139,12 @@
         body: JSON.stringify({ target_lib: tLib, target_pgm: tPgm, libraries: $("rel-inp-libs").value }),
       });
       if (r.ok && r.data && r.data.ok) {
-        showToast(`Trace *VARIABLE ${tLib}/${tPgm} selesai & disimpan ke Shared Cache.`);
+        showToast(`Trace *VARIABLE ${tLib}/${tPgm} completed & saved to Shared Cache.`);
         await runRelAnalyze();
       } else {
-        showToast((r.data && r.data.error) || "Gagal trace *VARIABLE.");
+        showToast((r.data && r.data.error) || "Failed to trace *VARIABLE.");
         traceBtn.disabled = false;
-        traceBtn.textContent = "⚡ Trace *VARIABLE Sekarang";
+        traceBtn.textContent = "⚡ Trace *VARIABLE Now";
       }
     }
   });
@@ -4186,11 +4186,11 @@
 
   $("btn-ds-copy-txt").onclick = () => {
     const specs = dsState.catalog.filter(c => dsState.selectedIds.has(c.id)).map(c => dsState.resolvedMap.get(c.id)).filter(Boolean);
-    copyTextSafe(buildDsClientTableText(specs), `Tabel Spec ${specs.length} DS disalin.`);
+    copyTextSafe(buildDsClientTableText(specs), `Spec Table for ${specs.length} DS copied.`);
   };
   $("btn-ds-copy-json").onclick = () => {
     const specs = dsState.catalog.filter(c => dsState.selectedIds.has(c.id)).map(c => dsState.resolvedMap.get(c.id)).filter(Boolean);
-    copyTextSafe(buildDsClientJsonText(specs), `JSON Payload ${specs.length} DS disalin.`);
+    copyTextSafe(buildDsClientJsonText(specs), `JSON Payload for ${specs.length} DS copied.`);
   };
 
   $("btn-ds-exp-txt").onclick = () => downloadDsExport("txt");
@@ -4204,12 +4204,12 @@
       const objs = ($("ds-inp-obj").value || "").trim();
       const libs = ($("ds-inp-libs").value || "").trim();
       if (!objs) {
-        showToast("Masukkan nama Object Program (mis. PGM1, PGM2).");
+        showToast("Please enter Program Object name(s) (e.g. PGM1, PGM2).");
         return;
       }
       const btn = $("btn-ds-add");
       btn.disabled = true;
-      btn.textContent = "Memuat…";
+      btn.textContent = "Loading…";
       $("ds-load-status").textContent = "Membaca source ke RAM…";
       try {
         const r = await apiFetch("/api/ds/load", {
@@ -4225,30 +4225,30 @@
           }
           renderDsCatalogList();
           const notes = [];
-          if ((r.data.not_found || []).length) notes.push(`Source tidak ditemukan: ${r.data.not_found.join(", ")}`);
-          if ((r.data.no_ds || []).length) notes.push(`Tidak ada deklarasi DS: ${r.data.no_ds.join(", ")}`);
-          if ((r.data.invalid || []).length) notes.push(`Nama objek tidak valid: ${r.data.invalid.join(", ")}`);
-          if ((r.data.missing_lib || []).length) notes.push(`Isi Lib (*LIBL) dulu untuk: ${r.data.missing_lib.join(", ")}`);
+          if ((r.data.not_found || []).length) notes.push(`Source not found: ${r.data.not_found.join(", ")}`);
+          if ((r.data.no_ds || []).length) notes.push(`No DS declarations: ${r.data.no_ds.join(", ")}`);
+          if ((r.data.invalid || []).length) notes.push(`Invalid object name(s): ${r.data.invalid.join(", ")}`);
+          if ((r.data.missing_lib || []).length) notes.push(`Enter Lib (*LIBL) first for: ${r.data.missing_lib.join(", ")}`);
           const noteStr = notes.length ? ` · ${notes.join(" · ")}` : "";
-          $("ds-load-status").textContent = `+${r.data.added_count} DS dari ${(r.data.loaded || []).join(", ") || "-"}${noteStr}`;
+          $("ds-load-status").textContent = `+${r.data.added_count} DS from ${(r.data.loaded || []).join(", ") || "-"}${noteStr}`;
           if (r.data.added_count > 0) {
             showToast(`+${r.data.added_count} DS ditambahkan ke katalog.`);
           } else {
-            showToast(notes.length ? notes[0] : "0 DS ditemukan pada objek yang dimasukkan.");
+            showToast(notes.length ? notes[0] : "0 Data Structures found in the specified object(s).");
           }
         } else if (r.data && r.data.connection_lost) {
           updateConnUI({ connected: false });
-          $("ds-load-status").textContent = "Koneksi terputus.";
-          showToast(r.data.error || "Koneksi AS/400 terputus.");
+          $("ds-load-status").textContent = "Connection lost.";
+          showToast(r.data.error || "AS/400 connection lost.");
         } else {
-          $("ds-load-status").textContent = (r.data && r.data.error) || "Gagal memuat DS.";
-          showToast((r.data && r.data.error) || "Gagal memuat DS.");
+          $("ds-load-status").textContent = (r.data && r.data.error) || "Failed to load DS.";
+          showToast((r.data && r.data.error) || "Failed to load DS.");
         }
       } catch (e) {
-        $("ds-load-status").textContent = "Server tidak merespons.";
+        $("ds-load-status").textContent = "Server did not respond.";
       } finally {
         btn.disabled = false;
-        btn.textContent = "+ Muat / Tambah";
+        btn.textContent = "+ Load / Add";
       }
     });
 
@@ -4258,7 +4258,7 @@
       } catch (_) {}
       dsState.resolvedMap.clear();
       syncDsCatalogFromList([], true);
-      $("ds-load-status").textContent = "Katalog DS & cache PF RAM dibersihkan.";
+      $("ds-load-status").textContent = "DS catalog & PF RAM cache cleared.";
       renderDsCatalogList();
       renderDsPreview();
     };
@@ -4338,7 +4338,7 @@
   $("btn-search-prev").onclick = () => goToSearchHit(state.searchPos - 1);
   $("btn-search-mode").onclick = () => {
     state.searchFilterMode = !state.searchFilterMode;
-    $("btn-search-mode").textContent = state.searchFilterMode ? "Filter" : "Loncat";
+    $("btn-search-mode").textContent = state.searchFilterMode ? "Filter" : "Jump";
     runSearch(false);
   };
 
@@ -4392,7 +4392,7 @@
     if (/^(?:\*IN[0-9]{2}|&[A-Z#@$][A-Z0-9#@$_]{1,30}|[A-Z#@$][A-Z0-9#@$_]{1,30}(?:\.[A-Z#@$][A-Z0-9#@$_]{1,30})*)$/.test(sel)) {
       state.wuVarName = sel;
       switchRightTab("wu");
-      showToast(`Where-Used untuk ${sel}`);
+      showToast(`Where-Used for ${sel}`);
     }
   });
 
@@ -4402,12 +4402,12 @@
       ev.stopPropagation();
       const which = copyBtn.dataset.copyList;
       const items = which === "soft" ? (state.payload.outline.soft_unused || []) : (state.payload.outline.warnings || []);
-      const title = which === "soft" ? "DAFTAR UNUSED DECLARATIONS" : "DAFTAR WARNINGS";
+      const title = which === "soft" ? "UNUSED DECLARATIONS LIST" : "WARNINGS LIST";
       const lines = [`=== ${title} — ${state.payload.meta.program} (${items.length} item) ===`];
       for (const it of items) {
         lines.push(`SEQ ${it.seq} | [${it.kind}] ${it.name} — ${it.reason}`);
       }
-      copyTextSafe(lines.join("\n"), `${items.length} item ${which === "soft" ? "Unused Decl" : "Warnings"} disalin.`);
+      copyTextSafe(lines.join("\n"), `${items.length} ${which === "soft" ? "Unused Decl" : "Warnings"} items copied.`);
       return;
     }
     const focusBtn = ev.target.closest("[data-focus-bid]");
@@ -4530,7 +4530,7 @@
       ev.preventDefault();
       const btn = $("btn-login-submit");
       btn.disabled = true;
-      btn.textContent = "Menghubungkan…";
+      btn.textContent = "Connecting…";
       $("login-err").textContent = "";
       try {
         const r = await apiFetch("/api/login", {
@@ -4546,18 +4546,18 @@
         if (r.ok && r.data.ok) {
           updateConnUI(r.data.connection);
           $("login-modal").classList.remove("open");
-          showToast(r.data.message || "Terhubung ke AS/400.");
+          showToast(r.data.message || "Connected to AS/400.");
           $("inp-obj").focus();
         } else if (r.status === 403 && r.data && r.data.session_expired) {
-          $("login-err").textContent = "Sesi kadaluarsa karena idle. Silakan refresh (F5) halaman ini lalu login lagi.";
+          $("login-err").textContent = "Session expired due to inactivity. Please refresh (F5) and log in again.";
         } else {
-          $("login-err").textContent = (r.data && r.data.error) || "Login gagal.";
+          $("login-err").textContent = (r.data && r.data.error) || "Login failed.";
         }
       } catch (e) {
-        $("login-err").textContent = "Server tidak merespons.";
+        $("login-err").textContent = "Server did not respond.";
       } finally {
         btn.disabled = false;
-        btn.textContent = "Hubungkan";
+        btn.textContent = "Connect";
       }
     });
 
@@ -4613,7 +4613,7 @@
       $("btn-exp-marked").disabled = true;
       $("btn-exp-xlsx").disabled = true;
       $("btn-exp-html").disabled = true;
-      showToast("Logout berhasil & RAM sesi dibersihkan.");
+      showToast("Logged out & session RAM cleared.");
     };
 
     $("analyze-form").addEventListener("submit", async (ev) => {
@@ -4633,7 +4633,7 @@
       const libs = ($("inp-libs").value || "").trim();
       const obj = ($("inp-obj").value || "").trim() || ((state.payload && state.payload.meta && state.payload.meta.program) || "");
       if (!obj) {
-        showToast("Belum ada objek yang dibuka untuk di-refresh.");
+        showToast("No object is currently open to refresh.");
         return;
       }
       await executeAnalyze(libs, obj, null, state.selectedLineIdx, true);
@@ -4650,13 +4650,13 @@
       const wrap = $("preset-chips");
       if (!wrap) return;
       if (!state.libPresets.length) {
-        wrap.innerHTML = `<span style="font-size:11px;color:var(--text-dim);">(belum ada)</span>`;
+        wrap.innerHTML = `<span style="font-size:11px;color:var(--text-dim);">(none)</span>`;
         return;
       }
       wrap.innerHTML = state.libPresets.map(p =>
         `<span class="preset-chip" data-preset-libs="${escHtml(p.libs)}" title="${escHtml(p.libs)}">` +
         `<strong>${escHtml(p.name)}</strong>` +
-        `<span class="preset-chip-del local-only" data-preset-del="${escHtml(p.id)}" title="Hapus preset ${escHtml(p.name)}">×</span></span>`
+        `<span class="preset-chip-del local-only" data-preset-del="${escHtml(p.id)}" title="Delete preset ${escHtml(p.name)}">×</span></span>`
       ).join("");
     }
 
@@ -4688,18 +4688,18 @@
     $("btn-preset-job").onclick = () => {
       if (state.jobLibl && state.jobLibl.length) {
         $("inp-libs").value = state.jobLibl.join(", ");
-        showToast("Library diisi dari Job *LIBL.");
+        showToast("Library populated from Job *LIBL.");
       }
     };
 
     $("btn-preset-save").onclick = async () => {
       const libs = ($("inp-libs").value || "").trim();
       if (!libs) {
-        showToast("Isi kotak Lib (*LIBL) terlebih dahulu sebelum menyimpan preset.");
+        showToast("Please fill the Lib (*LIBL) field before saving a preset.");
         $("inp-libs").focus();
         return;
       }
-      const nm = prompt("Masukkan nama Quick Chip Preset (cth: DEV, UAT, PRD):");
+      const nm = prompt("Enter Quick Chip Preset name (e.g. DEV, UAT, PRD):");
       if (!nm || !nm.trim()) return;
       try {
         const r = await apiFetch("/api/config/presets", {
@@ -4709,12 +4709,12 @@
         });
         if (r.ok && r.data && r.data.ok) {
           renderPresetChips(r.data.presets || []);
-          showToast(`Preset '${nm.trim()}' disimpan permanen ke config.json.`);
+          showToast(`Preset '${nm.trim()}' saved permanently to config.json.`);
         } else {
-          showToast((r.data && r.data.error) || "Gagal menyimpan preset.");
+          showToast((r.data && r.data.error) || "Failed to save preset.");
         }
       } catch (e) {
-        showToast(`Gagal menyimpan preset: ${e}`);
+        showToast(`Failed to save preset: ${e}`);
       }
     };
 
@@ -4727,7 +4727,7 @@
           const r = await apiFetch(`/api/config/presets?id=${encodeURIComponent(pid)}`, { method: "DELETE" });
           if (r.ok && r.data && r.data.ok) {
             renderPresetChips(r.data.presets || []);
-            showToast("Preset dihapus.");
+            showToast("Preset deleted.");
           }
         } catch (_) {}
         return;
@@ -4783,10 +4783,10 @@
       if (!d) return;
       const onlyChg = !!$("chk-diff-onlychg").checked;
       const st = d.stats || {};
-      const modeLbl = d.ignore_comments ? "Tanpa Komentar" : "Mentah 100% SEU";
+      const modeLbl = d.ignore_comments ? "Ignore Comments" : "100% Raw SEU";
       const ramLbl = d.from_ram ? " · ⚡ RAM" : "";
       $("diff-stats-badge").textContent =
-        `${d.label_a} vs ${d.label_b} [${modeLbl}${ramLbl}] — Sama: ${st.equal} · Ubah: ${st.replace} · Tambah: ${st.insert} · Hapus: ${st.delete} (⚡ ${d.elapsed_ms} ms)`;
+        `${d.label_a} vs ${d.label_b} [${modeLbl}${ramLbl}] — Same: ${st.equal} · Changed: ${st.replace} · Added: ${st.insert} · Removed: ${st.delete} (⚡ ${d.elapsed_ms} ms)`;
 
       const allAnnotated = [];
       let inHunk = false;
@@ -4808,7 +4808,7 @@
       diffState.hunkPos = -1;
 
       if (!items.length) {
-        body.innerHTML = `<div style="color:var(--success);padding:28px;text-align:center;">✔ Tidak ada perbedaan kode ditemukan (${d.ignore_comments ? "komentar & remark diabaikan" : "perbandingan 100% mentah SEU"}).</div>`;
+        body.innerHTML = `<div style="color:var(--success);padding:28px;text-align:center;">✔ No code differences found (${d.ignore_comments ? "komentar & remark diabaikan" : "perbandingan 100% mentah SEU"}).</div>`;
         updateDiffNavUI();
         return;
       }
@@ -4836,14 +4836,14 @@
       if (!state.connected) {
         if (!recomputeOnly) {
           $("login-modal").classList.add("open");
-          showToast("Silakan Login AS/400 terlebih dahulu.");
+          showToast("Please log in to AS/400 first.");
         }
         return;
       }
       const objA = $("diff-obj-a").value.trim();
       const objB = $("diff-obj-b").value.trim();
       if (!objA || !objB) {
-        if (!recomputeOnly) showToast("Obj A dan Obj B wajib diisi.");
+        if (!recomputeOnly) showToast("Obj A and Obj B are required.");
         return;
       }
       const seq = ++state.reqSeq.diff;
@@ -4852,7 +4852,7 @@
       btn.disabled = true;
       if (btnRef) btnRef.disabled = true;
       if (!recomputeOnly) {
-        btn.textContent = forceRefresh ? "Refresh…" : "Membandingkan…";
+        btn.textContent = forceRefresh ? "Refresh…" : "Comparing…";
         $("diff-body").innerHTML = `<div style="color:var(--accent);padding:28px;text-align:center;">⏳ Menarik &amp; membandingkan 2 source di RAM…</div>`;
       }
       try {
@@ -4878,14 +4878,14 @@
           $("btn-diff-exp-txt").disabled = false;
           if (btnRef) btnRef.disabled = false;
           renderDiffTable();
-          const mTxt = r.data.diff.ignore_comments ? "Tanpa Komentar" : "Mentah 100% SEU";
-          const rTxt = r.data.from_ram ? " · ⚡ RAM (0 query AS/400)" : "";
-          showToast(`Diff [${mTxt}] selesai (${r.data.diff.total_changes} baris berbeda${rTxt}).`);
+          const mTxt = r.data.diff.ignore_comments ? "Ignore Comments" : "100% Raw SEU";
+          const rTxt = r.data.from_ram ? " · ⚡ RAM (0 AS/400 queries)" : "";
+          showToast(`Diff [${mTxt}] selesai (${r.data.diff.total_changes} lines differ${rTxt}).`);
         } else if (recomputeOnly && r.data && r.data.need_fetch) {
           await runDiffCompare({ forceRefresh: false, recomputeOnly: false });
         } else {
           $("diff-body").innerHTML = `<div style="color:var(--danger);padding:28px;text-align:center;">${escHtml((r.data && r.data.error) || "Gagal membandingkan source.")}</div>`;
-          showToast((r.data && r.data.error) || "Gagal menjalankan Diff.");
+          showToast((r.data && r.data.error) || "Failed to run Diff.");
         }
       } catch (e) {
         if (seq === state.reqSeq.diff) {
@@ -4894,7 +4894,7 @@
       } finally {
         if (seq === state.reqSeq.diff) {
           btn.disabled = false;
-          btn.textContent = "⚖ Bandingkan";
+          btn.textContent = "⚖ Compare";
           if (btnRef) btnRef.disabled = !diffState.lastData;
         }
       }
@@ -4936,7 +4936,7 @@
     async function downloadDiffExport(fmt) {
       try {
         const r = await apiFetch(`/api/diff/export/${fmt}`);
-        if (!r.ok) { showToast("Belum ada hasil RPG Diff untuk diekspor."); return; }
+        if (!r.ok) { showToast("No RPG Diff results to export yet."); return; }
         const blob = await r.res.blob();
         const disp = r.res.headers.get("content-disposition") || "";
         const m = disp.match(/filename="([^"]+)"/);
@@ -4949,9 +4949,9 @@
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
-        showToast(`Berhasil mengunduh ${fname}`);
+        showToast(`Downloaded ${fname}`);
       } catch (e) {
-        showToast(`Gagal mengunduh diff: ${e}`);
+        showToast(`Failed to download diff: ${e}`);
       }
     }
     $("btn-diff-exp-html").onclick = () => downloadDiffExport("html");
@@ -4959,16 +4959,16 @@
 
     if (IS_LOCAL_HOST) {
       $("btn-shutdown").onclick = async () => {
-        if (!confirm("Tutup SELURUH koneksi AS/400 dari semua klien, bersihkan RAM, dan matikan server?")) return;
+        if (!confirm("Close ALL AS/400 connections from all clients, clear RAM, and shut down the server?")) return;
         stopRelSyncPolling();
         try {
           await apiFetch("/api/shutdown", { method: "POST" });
         } catch (_) {}
         document.body.innerHTML = `
           <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:Segoe UI,sans-serif;background:#0f141c;color:#e2e8f0;gap:10px;text-align:center;padding:20px;">
-            <h2 style="color:#38bdf8;">Server Telah Dimatikan Dengan Bersih</h2>
-            <p style="color:#94a3b8;">Seluruh sesi klien, cache source di RAM, dan koneksi ODBC AS/400 telah ditutup.</p>
-            <p style="color:#64748b;font-size:12px;">Tab browser ini aman untuk ditutup. — __APP_COPYRIGHT__</p>
+            <h2 style="color:#38bdf8;">Server Shut Down Cleanly</h2>
+            <p style="color:#94a3b8;">All client sessions, RAM source caches, and AS/400 ODBC connections have been closed.</p>
+            <p style="color:#64748b;font-size:12px;">It is safe to close this browser tab. — __APP_COPYRIGHT__</p>
           </div>
         `;
       };
@@ -4992,7 +4992,7 @@
         updateRamCacheBadge();
         try { await apiFetch("/api/cache/clear", { method: "POST" }); } catch (_) {}
         renderObjHistoryMenu();
-        showToast("RAM Cache source sesi ini dibersihkan.");
+        showToast("Session RAM source cache cleared.");
         return;
       }
       const ramIt = ev.target.closest("[data-ram-obj]");
@@ -5044,7 +5044,7 @@
     const pill = $("conn-pill");
     pill.classList.add("offline-view");
     $("conn-text").textContent = "Offline Standalone Viewer";
-    $("footer-status").textContent = "Offline Snapshot · Tanpa Koneksi AS/400";
+    $("footer-status").textContent = "Offline Snapshot · No AS/400 Connection";
     if (EMBEDDED_PAYLOAD) {
       loadPayload(EMBEDDED_PAYLOAD);
     }

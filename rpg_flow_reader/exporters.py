@@ -182,7 +182,7 @@ def build_impact_xlsx_bytes(payload):
         s5_rows.append(["-", "-", "(Tidak ada Unused Decl maupun Warning)", "", ""])
 
     sheets = [
-        ("Ringkasan", s1_headers, s1_rows),
+        ("Summary", s1_headers, s1_rows),
         ("CRUD_Database", s2_headers, s2_rows),
         ("External_CALL", s3_headers, s3_rows),
         ("DTAARA_SRVPGM", s4_headers, s4_rows),
@@ -831,7 +831,7 @@ def _build_flow_graph_model(payload, mode="callgraph", target_block_id="", super
             add_edge(cur_tail, sq_id, "")
             cur_tail = sq_id
 
-    add_node("F_END", "SELESAI", "end", col=0, row=row_cursor[0])
+    add_node("F_END", "END", "end", col=0, row=row_cursor[0])
     add_edge(cur_tail, "F_END", "")
     return {"title": title, "direction": "TD", "nodes": nodes, "edges": edges}
 

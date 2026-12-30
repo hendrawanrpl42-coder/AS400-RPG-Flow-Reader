@@ -35,7 +35,7 @@ jobs:
 
       - name: Validate Python bytecode, JS syntax, and 80 unit tests
         run: |
-          python -m compileall -q rpg_flow_reader tests main.py as400_rpg_flow_web-v9.0.py
+          python -m compileall -q rpg_flow_reader tests main.py
           node --check rpg_flow_reader/web/app.js
           python main.py --test
 

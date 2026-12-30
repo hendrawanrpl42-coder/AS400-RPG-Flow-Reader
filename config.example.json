@@ -1,0 +1,19 @@
+{
+  "local_only": false,
+  "port": 8080,
+  "idle_timeout": 20,
+  "open_browser": true,
+  "shared_source_cache": true,
+  "lib_presets": [
+    {
+      "id": "preset01",
+      "name": "DEV",
+      "libs": "PGMLIBDEV, SRCLIBDEV, DATALIBDEV"
+    },
+    {
+      "id": "preset02",
+      "name": "PRD",
+      "libs": "PGMLIBPRD, SRCLIBPRD, DATALIBPRD"
+    }
+  ]
+}

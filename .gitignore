@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*$py.class
+cache/
+logs/
+build/
+dist/
+*.spec
+config.json
+.env
+.vscode/
+.idea/

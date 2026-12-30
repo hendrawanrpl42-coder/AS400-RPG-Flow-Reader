@@ -99,6 +99,11 @@ Tidak perlu menggambar diagram alur secara manual lagi — program langsung memb
 
 ![Flow Diagram Interaktif](docs/screenshots/04_flow_diagram.png)
 
+**Contoh Hasil Export File `.drawio` (Dibuka di Draw.io / diagrams.net):**
+Diagram lengkap dengan *START → EXSR → Percabangan `IF` (Ya/Tidak) → Database I/O & `EXEC SQL` → External `CALL` → Column-Wrap otomatis → `RETURN` / `STOP`* — langsung siap diedit atau dimasukkan ke dokumen desain teknis:
+
+![Contoh Hasil Flowchart Draw.io](docs/screenshots/04b_drawio_flowchart_output.png)
+
 ---
 
 ### 5. Spek DS Reader — Layout Memori, Cek Gap/Overlap & JSON Payload

@@ -1,6 +1,6 @@
 <div align="center">
 
-# AS/400 RPG Flow Reader (v9.0)
+# AS/400 RPG Flow Reader (v1.0)
 
 **Platform Web Multi-User LAN untuk Analisis Alur Kode RPG III / RPG IV / Hybrid / Full-Free / CL, Audit Dead-Code, Data Structure Spec Reader, Relasi Objek SQLite (PF→LF & Impact Tree), Flow Diagram, dan Side-by-Side Diff — 100% Read-Only & Pure-RAM.**
 
@@ -14,7 +14,7 @@
 
 ### Download Portable Windows `.exe` (Langsung Pakai, Tanpa Install Python)
 
-[![Download AS400_RPG_Flow_v9.0.exe](https://img.shields.io/badge/Download%20Portable%20EXE-AS400__RPG__Flow__v9.0.exe-2563EB?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/hendrawanrpl42-coder/AS400-RPG-Flow-Reader/releases/latest/download/AS400_RPG_Flow_v9.0.exe)
+[![Download AS400_RPG_Flow_v1.0.exe](https://img.shields.io/badge/Download%20Portable%20EXE-AS400__RPG__Flow__v1.0.exe-2563EB?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/hendrawanrpl42-coder/AS400-RPG-Flow-Reader/releases/latest/download/AS400_RPG_Flow_v1.0.exe)
 [![All Releases](https://img.shields.io/badge/GitHub%20Releases-Lihat%20Semua%20Rilis-334155?style=for-the-badge&logo=github&logoColor=white)](https://github.com/hendrawanrpl42-coder/AS400-RPG-Flow-Reader/releases)
 
 > **Catatan:** File `.exe` portable di atas dikompilasi otomatis melalui GitHub Actions (`windows-latest` + PyInstaller `--onefile --noconsole`) dari source code repository ini. Pastikan driver **IBM i Access Client Solutions (ODBC Driver 64-bit)** sudah terpasang di PC/server Windows.
@@ -225,9 +225,9 @@ AS400-RPG-Flow-Reader/
 ## Cara Menjalankan
 
 ### A. Menggunakan Portable `.exe` (Direkomendasikan untuk Pengguna Windows)
-1. Unduh [`AS400_RPG_Flow_v9.0.exe`](https://github.com/hendrawanrpl42-coder/AS400-RPG-Flow-Reader/releases/latest/download/AS400_RPG_Flow_v9.0.exe).
+1. Unduh [`AS400_RPG_Flow_v1.0.exe`](https://github.com/hendrawanrpl42-coder/AS400-RPG-Flow-Reader/releases/latest/download/AS400_RPG_Flow_v1.0.exe).
 2. Letakkan di folder kerja pilihan Anda (opsional: salin `config.example.json` menjadi `config.json` di folder yang sama).
-3. Klik ganda `AS400_RPG_Flow_v9.0.exe` — dialog launcher konfigurasi akan muncul, lalu browser terbuka otomatis.
+3. Klik ganda `AS400_RPG_Flow_v1.0.exe` — dialog launcher konfigurasi akan muncul, lalu browser terbuka otomatis.
 
 ### B. Menjalankan dari Source Code (Python)
 ```bash

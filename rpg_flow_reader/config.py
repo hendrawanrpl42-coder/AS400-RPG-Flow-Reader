@@ -71,7 +71,7 @@ except ImportError:
 # ======================================================================
 APP_TITLE = "AS/400 RPG DEAD-CODE CLEANER & FLOW READER (FIXED / HYBRID / FULL-FREE)"
 APP_SHORT_TITLE = "AS/400 RPG FLOW READER"
-APP_VERSION = "9.0"
+APP_VERSION = "1.0"
 APP_COPYRIGHT = "Copyright (c) Hendrawan 2026. All rights reserved."
 
 DEFAULT_PORT = 8080

@@ -122,7 +122,7 @@ class LANThreadingHTTPServer(ThreadingHTTPServer):
 
 
 class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
-    server_version = "AS400RPGFlowReader/9.0-LAN"
+    server_version = "AS400RPGFlowReader/1.0-LAN"
     protocol_version = "HTTP/1.1"
     MAX_JSON_BODY_BYTES = 2 * 1024 * 1024
 

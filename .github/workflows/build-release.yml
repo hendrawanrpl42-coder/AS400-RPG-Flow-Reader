@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   build-windows-exe:
-    name: Test & Build AS400_RPG_Flow_v9.0.exe (Windows)
+    name: Test & Build AS400_RPG_Flow_v1.0.exe (Windows)
     runs-on: windows-latest
 
     steps:
@@ -42,26 +42,26 @@ jobs:
       - name: Build single-file portable Windows EXE
         run: |
           pyinstaller --clean --noconfirm --onefile --noconsole `
-            --name "AS400_RPG_Flow_v9.0" `
+            --name "AS400_RPG_Flow_v1.0" `
             --add-data "rpg_flow_reader/web;rpg_flow_reader/web" `
             main.py
 
       - name: Generate SHA-256 checksum
         shell: pwsh
         run: |
-          $exe = "dist/AS400_RPG_Flow_v9.0.exe"
+          $exe = "dist/AS400_RPG_Flow_v1.0.exe"
           if (-not (Test-Path $exe)) { throw "Build output $exe not found!" }
           $hash = (Get-FileHash -Algorithm SHA256 $exe).Hash.ToLower()
-          "$hash  AS400_RPG_Flow_v9.0.exe" | Out-File -Encoding ascii -NoNewline dist/SHA256SUMS.txt
+          "$hash  AS400_RPG_Flow_v1.0.exe" | Out-File -Encoding ascii -NoNewline dist/SHA256SUMS.txt
           Get-Item $exe | Select-Object Name, Length
           Get-Content dist/SHA256SUMS.txt
 
       - name: Upload portable EXE artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AS400_RPG_Flow_v9.0-windows-x64
+          name: AS400_RPG_Flow_v1.0-windows-x64
           path: |
-            dist/AS400_RPG_Flow_v9.0.exe
+            dist/AS400_RPG_Flow_v1.0.exe
             dist/SHA256SUMS.txt
 
       - name: Publish GitHub Release with Portable EXE

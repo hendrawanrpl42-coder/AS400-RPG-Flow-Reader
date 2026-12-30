@@ -2238,7 +2238,7 @@ class TestRPGFlowWebV8(unittest.TestCase):
         self.assertIn("const SESSION_TOKEN = \"TOK80\"", html)
         self.assertNotIn("__INLINE_CSS__", html)
         self.assertNotIn("__INLINE_JS__", html)
-        self.assertEqual(config.APP_VERSION, "9.0")
+        self.assertEqual(config.APP_VERSION, "1.0")
 
 
 

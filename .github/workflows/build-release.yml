@@ -71,5 +71,5 @@ jobs:
           name: "AS/400 RPG Flow Reader ${{ github.ref_name }}"
           generate_release_notes: true
           files: |
-            dist/AS400_RPG_Flow_v9.0.exe
+            dist/AS400_RPG_Flow_v1.0.exe
             dist/SHA256SUMS.txt

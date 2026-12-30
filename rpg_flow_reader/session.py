@@ -630,11 +630,10 @@ def _reaper_loop():
 # GRACEFUL SHUTDOWN & CLEANUP HANDLERS
 # ======================================================================
 def force_cleanup():
-    global _CLEANUP_DONE
     with _CLEANUP_LOCK:
-        if _CLEANUP_DONE:
+        if config._CLEANUP_DONE:
             return
-        _CLEANUP_DONE = True
+        config._CLEANUP_DONE = True
     _REAPER_STOP_EVENT.set()
     SESSION_MGR.close_all()
     SHARED_SOURCE_CACHE.clear()
@@ -651,7 +650,6 @@ def _signal_handler(signum, frame):
 
 
 def install_exit_handlers():
-    global _WIN_HANDLER_REF
     atexit.register(force_cleanup)
     for sig_name in ("SIGINT", "SIGTERM", "SIGBREAK", "SIGHUP"):
         sig = getattr(signal, sig_name, None)
@@ -675,11 +673,11 @@ def install_exit_handlers():
                         threading.Thread(target=force_cleanup, daemon=True).start()
                 return False
 
-            _WIN_HANDLER_REF = HANDLER_ROUTINE(_win_ctrl_handler)
+            config._WIN_HANDLER_REF = HANDLER_ROUTINE(_win_ctrl_handler)
             k32 = ctypes.windll.kernel32
             k32.SetConsoleCtrlHandler.argtypes = [HANDLER_ROUTINE, wintypes.BOOL]
             k32.SetConsoleCtrlHandler.restype = wintypes.BOOL
-            k32.SetConsoleCtrlHandler(_WIN_HANDLER_REF, True)
+            k32.SetConsoleCtrlHandler(config._WIN_HANDLER_REF, True)
         except Exception:
             pass
 

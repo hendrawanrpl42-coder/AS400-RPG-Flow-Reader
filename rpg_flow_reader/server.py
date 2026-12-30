@@ -714,7 +714,7 @@ class RPGFlowHTTPHandler(BaseHTTPRequestHandler):
             with sess.lock:
                 conn = sess.conn
                 ds_store = sess.get_ds_store()
-                ram_cache = SHARED_SOURCE_CACHE.get_raw_proxy(host_key) if config.config.SHARED_SOURCE_CACHE_ENABLED else sess.shared_ram_cache
+                ram_cache = SHARED_SOURCE_CACHE.get_raw_proxy(host_key) if config.SHARED_SOURCE_CACHE_ENABLED else sess.shared_ram_cache
                 sess.ram_cache = ram_cache
 
             if conn is None or not is_connection_alive(conn):
@@ -1851,7 +1851,7 @@ def main():
         _log_server(f"[CONFIG] Mode: LOCALHOST ONLY (127.0.0.1) | Port: {actual_port} | Idle Timeout: {eff_cfg['idle_timeout']}m")
     if log_path:
         _log_server(f"[CONFIG] File Log Sesi             : {log_path}")
-    _log_server(f"[CONFIG] Shared Source RAM Cache   : {'AKTIF (Tim LAN · maks ' + str(SHARED_SERVER_ANALYSIS_MAX) + ' program)' if config.config.SHARED_SOURCE_CACHE_ENABLED else 'TERISOLASI PER-USER (default)'}")
+    _log_server(f"[CONFIG] Shared Source RAM Cache   : {'AKTIF (Tim LAN · maks ' + str(SHARED_SERVER_ANALYSIS_MAX) + ' program)' if config.SHARED_SOURCE_CACHE_ENABLED else 'TERISOLASI PER-USER (default)'}")
     _log_server(f"[CONFIG] File Konfigurasi          : {get_config_path(base_dir)}")
     _log_server("[INFO]   Tekan Ctrl+C di terminal atau tombol 'Matikan Server' di Web UI untuk berhenti bersih.")
 

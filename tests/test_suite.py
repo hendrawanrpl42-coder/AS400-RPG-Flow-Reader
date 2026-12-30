@@ -2240,6 +2240,34 @@ class TestRPGFlowWebV8(unittest.TestCase):
         self.assertNotIn("__INLINE_JS__", html)
         self.assertEqual(config.APP_VERSION, "1.0")
 
+    def test_81_v10_main_startup_and_shutdown(self):
+        import subprocess, sys
+        with tempfile.TemporaryDirectory() as td:
+            old_cwd = os.getcwd()
+            old_argv = sys.argv[:]
+            try:
+                sys.argv = ["main.py", "--local-only", "--port", "0", "--no-dialog", "--no-browser"]
+                with mock.patch("rpg_flow_reader.server.get_app_base_dir", return_value=td), \
+                     mock.patch("rpg_flow_reader.server.install_exit_handlers"):
+                    def _stop_soon():
+                        for _ in range(50):
+                            if config.HTTP_SERVER_REF is not None:
+                                time.sleep(0.08)
+                                try:
+                                    config.HTTP_SERVER_REF.shutdown()
+                                except Exception:
+                                    pass
+                                return
+                            time.sleep(0.05)
+                    th = threading.Thread(target=_stop_soon, daemon=True)
+                    th.start()
+                    server.main()
+                    th.join(timeout=3)
+                self.assertIsNotNone(config.HTTP_SERVER_REF)
+            finally:
+                sys.argv = old_argv
+                os.chdir(old_cwd)
+
 
 
 def run_unit_tests():

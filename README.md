@@ -271,6 +271,6 @@ pyinstaller --clean --noconfirm --onefile --noconsole `
 
 **Built to help IBM i / AS/400 developers work faster, calmer, and with complete confidence.**
 
-<sub>Copyright © Hendrawan 2026. All rights reserved.</sub>
+### Created by **Hendrawan** · Copyright © Hendrawan 2026. All rights reserved.
 
 </div>

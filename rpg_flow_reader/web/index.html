@@ -17,7 +17,7 @@ __INLINE_CSS__
       <div class="brand">
         <span class="brand-badge">IBM i</span>
         <span class="brand-text">__APP_SHORT_TITLE__</span>
-        <span style="font-size:10px;font-weight:400;color:var(--fg-muted);margin-left:4px;">© Hendrawan 2026</span>
+        <span class="brand-author">by Hendrawan © 2026</span>
       </div>
       <div id="conn-pill" class="conn-pill">
         <span class="conn-dot"></span>
@@ -260,7 +260,7 @@ __INLINE_CSS__
   </main>
 
   <footer class="footer-bar">
-    <span>__APP_COPYRIGHT__</span>
+    <span class="footer-copyright">__APP_COPYRIGHT__</span>
     <span id="footer-status">__FOOTER_STATUS__</span>
   </footer>
 </div>
@@ -269,6 +269,7 @@ __INLINE_CSS__
 <div id="login-modal" class="modal-backdrop">
   <div class="modal">
     <h3>AS/400 Login (Private Session · Read-Only)</h3>
+    <div style="font-size:12.5px;font-weight:700;color:#93c5fd;margin-bottom:6px;">Created by Hendrawan © 2026</div>
     <div class="modal-sub">Each browser/client maintains an isolated AS/400 session. Credentials stay in RAM only and are cleared on logout or idle timeout.</div>
     <div id="driver-info" class="driver-info">Detecting IBM i ODBC driver on server…</div>
     <form id="login-form">

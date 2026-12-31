@@ -486,7 +486,7 @@ def download_source_3layer_ram(conn, obj_name, scope_libs, ram_cache, explicit_l
     loc_cache_key = ("SRCLOC", tuple(search_libs), on)
     miss_cache_key = ("SRC_MISS", tuple(search_libs), on)
     miss_ts = ram_cache.get(miss_cache_key)
-    if isinstance(miss_ts, (int, float)) and (time.time() - miss_ts) < 60:
+    if isinstance(miss_ts, (int, float)) and (time.time() - miss_ts) < 10:
         return None, "", ""
     cached_loc = ram_cache.get(loc_cache_key)
     if cached_loc is not None:
@@ -676,6 +676,7 @@ def download_source_3layer_ram(conn, obj_name, scope_libs, ram_cache, explicit_l
         # Layer 3: Jika explicit_lib diisi, JANGAN bocor ke valid_scope lain!
         l3_libs = [exp_lb] if exp_lb else list(dict.fromkeys(search_libs + list(valid_scope)))
         in_l3 = ", ".join(f"'{lb}'" for lb in l3_libs)
+        src_pfs_map = {}
         if in_l3:
             try:
                 src_pfs_map = _get_scope_source_pfs(cursor, l3_libs, ram_cache)
@@ -684,14 +685,14 @@ def download_source_3layer_ram(conn, obj_name, scope_libs, ram_cache, explicit_l
                     in_pfs = ", ".join(f"'{sf}'" for sf in all_pfs)
                     cursor.execute(
                         "SELECT SYSTEM_TABLE_SCHEMA, SYSTEM_TABLE_NAME, SYSTEM_TABLE_MEMBER, SOURCE_TYPE "
-                        f"FROM QSYS2.SYSPARTITIONSTAT WHERE SYSTEM_TABLE_MEMBER = '{on}' "
-                        f"AND SYSTEM_TABLE_SCHEMA IN ({in_l3}) AND SYSTEM_TABLE_NAME IN ({in_pfs})"
+                        f"FROM QSYS2.SYSPARTITIONSTAT WHERE TRIM(SYSTEM_TABLE_MEMBER) = '{on}' "
+                        f"AND TRIM(SYSTEM_TABLE_SCHEMA) IN ({in_l3}) AND TRIM(SYSTEM_TABLE_NAME) IN ({in_pfs})"
                     )
                 else:
                     cursor.execute(
                         "SELECT SYSTEM_TABLE_SCHEMA, SYSTEM_TABLE_NAME, SYSTEM_TABLE_MEMBER, SOURCE_TYPE "
-                        f"FROM QSYS2.SYSPARTITIONSTAT WHERE SYSTEM_TABLE_MEMBER = '{on}' "
-                        f"AND SOURCE_TYPE IS NOT NULL AND SYSTEM_TABLE_SCHEMA IN ({in_l3})"
+                        f"FROM QSYS2.SYSPARTITIONSTAT WHERE TRIM(SYSTEM_TABLE_MEMBER) = '{on}' "
+                        f"AND SOURCE_TYPE IS NOT NULL AND TRIM(SYSTEM_TABLE_SCHEMA) IN ({in_l3})"
                     )
                 l3 = cursor.fetchall()
                 def _l3_sort_key(r):
@@ -714,6 +715,20 @@ def download_source_3layer_ram(conn, obj_name, scope_libs, ram_cache, explicit_l
                         return lines, f"{clean_val(r[0])}/{on}", src_id
             except Exception as e:
                 _check_conn_error(e)
+
+            # Layer 3B: Direct fallback probe on standard / discovered Source PFs (bypasses slow or restricted SYSPARTITIONSTAT)
+            default_std_pfs = ["QRPGLESRC", "QRPGSRC", "QCLSRC", "QCLLESRC", "QDDSSRC", "QSQLSRC", "QCPYLESRC"]
+            for lb3 in l3_libs:
+                cand_pfs = list(src_pfs_map.get(lb3) or [])
+                if not cand_pfs:
+                    cand_pfs = list(default_std_pfs)
+                else:
+                    cand_pfs.sort(key=lambda sf: (_SRC_PF_PRIORITY.get(sf, 18), sf))
+                for sf3 in cand_pfs[:12]:
+                    lines, src_id = fetch_source_to_ram(conn, lb3, sf3, on, ram_cache)
+                    if lines:
+                        ram_cache[loc_cache_key] = (lb3, lb3, sf3, on)
+                        return lines, f"{lb3}/{on}", src_id
     finally:
         _close_cursor_silent(cursor)
 

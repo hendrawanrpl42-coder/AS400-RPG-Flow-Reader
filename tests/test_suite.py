@@ -2274,7 +2274,36 @@ class TestRPGFlowWebV8(unittest.TestCase):
                 sys.argv = old_argv
                 os.chdir(old_cwd)
 
+    def test_82_v10_layer3_direct_probe_fallback(self):
+        from rpg_flow_reader.ibmi_odbc import download_source_3layer_ram
 
+        class _ProbeCursor:
+            description = [("SRCSEQ",), ("SRCDTA",)]
+            def __init__(self):
+                self._rows = []
+                self._ok_alias = False
+            def execute(self, sql, params=()):
+                s = sql.upper()
+                self._rows = []
+                if "CREATE OR REPLACE ALIAS" in s:
+                    self._ok_alias = ('"HENDRALIB"."QRPGLESRC"("YWANX01R")' in s)
+                elif "SELECT SRCSEQ" in s and self._ok_alias:
+                    self._rows = [(1.0, "**FREE"), (2.0, "Return;")]
+            def fetchall(self):
+                return list(self._rows)
+            def close(self):
+                pass
+
+        class _ProbeConn:
+            def cursor(self):
+                return _ProbeCursor()
+
+        ram = {}
+        lines, plabel, src_id = download_source_3layer_ram(_ProbeConn(), "YWANX01R", ["HENDRALIB"], ram)
+        self.assertIsNotNone(lines)
+        self.assertEqual(plabel, "HENDRALIB/YWANX01R")
+        self.assertEqual(src_id, "HENDRALIB/QRPGLESRC(YWANX01R)")
+        self.assertEqual(len(lines), 2)
 
 def run_unit_tests():
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(TestRPGFlowWebV8)
